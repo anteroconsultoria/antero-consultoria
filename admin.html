@@ -74,7 +74,8 @@
     <section id="view-panel" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-8">
       <nav class="flex gap-2 overflow-x-auto mb-6" role="tablist">
         <button type="button" class="tab-btn" data-tab="bookings" role="tab"><i data-lucide="calendar-check" class="w-4 h-4"></i>Agendamentos</button>
-        <button type="button" class="tab-btn" data-tab="testimonials" role="tab"><i data-lucide="message-square-quote" class="w-4 h-4"></i>Clientes e depoimentos</button>
+        <button type="button" class="tab-btn" data-tab="casos" role="tab"><i data-lucide="badge-check" class="w-4 h-4"></i>Casos de sucesso</button>
+        <button type="button" class="tab-btn" data-tab="depoimentos" role="tab"><i data-lucide="message-square-quote" class="w-4 h-4"></i>Depoimentos</button>
         <button type="button" class="tab-btn" data-tab="prints" role="tab"><i data-lucide="images" class="w-4 h-4"></i>Prints de clientes</button>
         <button type="button" class="tab-btn" data-tab="portal" role="tab"><i data-lucide="folder-lock" class="w-4 h-4"></i>Área do Cliente <span id="pt-unread-badge" class="hidden ml-1 text-[10px] font-bold bg-rose-600 text-white rounded-full px-1.5 py-0.5"></span><span id="pt-renewal-badge" class="hidden ml-1 text-[10px] font-bold bg-amber-500 text-white rounded-full px-1.5 py-0.5" title="Renovações para avisar"></span></button>
         <button type="button" class="tab-btn" data-tab="security" role="tab"><i data-lucide="key-round" class="w-4 h-4"></i>Senha</button>
@@ -119,21 +120,21 @@
       <div id="tab-testimonials" class="tab-panel hidden">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
           <div>
-            <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Clientes e depoimentos</h1>
-            <p class="text-sm text-antero-muted">Com "Registro concedido" marcado, o cliente aparece na seção Clientes do site com a experiência, o certificado e os links, e a logo fica maior na faixa. Sem essa marca, o texto vai para o carrossel de depoimentos. Só com logomarca e sem texto, aparece apenas na faixa de logos.</p>
+            <h1 id="tm-title" class="font-display font-extrabold text-2xl sm:text-3xl">Casos de sucesso</h1>
+            <p id="tm-desc" class="text-sm text-antero-muted"></p>
           </div>
-          <button type="button" id="btn-new-testimonial" class="admin-btn-primary"><i data-lucide="plus" class="w-4 h-4"></i>Novo cliente</button>
+          <button type="button" id="btn-new-testimonial" class="admin-btn-primary"><i data-lucide="plus" class="w-4 h-4"></i><span id="btn-new-label">Novo caso de sucesso</span></button>
         </div>
 
         <form id="tm-form" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 mb-6 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 id="tm-form-title" class="font-display font-bold text-lg">Novo cliente</h2>
+            <h2 id="tm-form-title" class="font-display font-bold text-lg">Novo caso de sucesso</h2>
             <button type="button" id="tm-cancel" class="p-2 rounded-lg hover:bg-slate-100" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <input type="hidden" id="tm-id" />
           <div class="grid sm:grid-cols-3 gap-4">
             <div>
-              <label for="tm-nome" class="admin-label">Nome do cliente</label>
+              <label for="tm-nome" id="tm-nome-label" class="admin-label">Nome do cliente</label>
               <input id="tm-nome" class="form-input" placeholder="Ex: Maria Souza" maxlength="120" />
             </div>
             <div>
@@ -141,12 +142,12 @@
               <input id="tm-cargo" class="form-input" placeholder="Ex: Sócia-fundadora" maxlength="120" />
             </div>
             <div>
-              <label for="tm-empresa" class="admin-label">Empresa / marca</label>
+              <label for="tm-empresa" id="tm-empresa-label" class="admin-label">Empresa / marca</label>
               <input id="tm-empresa" class="form-input" placeholder="Ex: Souza Alimentos" maxlength="120" />
             </div>
           </div>
           <div>
-            <label for="tm-texto" class="admin-label">Experiência do cliente / depoimento (deixe vazio para mostrar só a logo)</label>
+            <label for="tm-texto" id="tm-texto-label" class="admin-label">Experiência do cliente</label>
             <textarea id="tm-texto" rows="4" class="form-input" maxlength="1500" placeholder="Texto exatamente como o cliente autorizou."></textarea>
           </div>
           <div class="grid sm:grid-cols-2 gap-4 items-start">
@@ -167,7 +168,7 @@
                 </div>
               </div>
             </div>
-            <div class="space-y-3">
+            <div id="tm-estrelas-wrap" class="space-y-3">
               <div>
                 <label for="tm-estrelas" class="admin-label">Estrelas</label>
                 <select id="tm-estrelas" class="form-input bg-white">
@@ -179,10 +180,11 @@
             </div>
           </div>
 
-          <fieldset class="rounded-xl border border-slate-200 p-4 space-y-4">
-            <label class="flex items-start gap-2.5 text-sm cursor-pointer">
+          <fieldset id="tm-registro-fieldset" class="rounded-xl border border-slate-200 p-4 space-y-4">
+            <legend class="admin-label px-1">Dados do registro</legend>
+            <label class="hidden">
               <input id="tm-registro" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-antero-teal" />
-              <span><strong>Registro concedido pelo INPI</strong> (mostra o cliente na seção Clientes, com a logo em destaque)</span>
+              <span>Registro concedido</span>
             </label>
             <div id="tm-registro-fields" class="hidden space-y-4">
               <div class="grid sm:grid-cols-2 gap-4">
@@ -217,7 +219,7 @@
             </div>
           </fieldset>
 
-          <fieldset class="rounded-xl border border-slate-200 p-4">
+          <fieldset id="tm-links-fieldset" class="rounded-xl border border-slate-200 p-4">
             <legend class="admin-label px-1">Links do cliente (opcionais, aparecem como botões no site)</legend>
             <div class="grid sm:grid-cols-3 gap-4">
               <div>
@@ -253,7 +255,7 @@
         </form>
 
         <div id="tm-list" class="space-y-3"></div>
-        <p id="tm-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">Nenhum cliente cadastrado. Toque em "Novo cliente" para incluir o primeiro.</p>
+        <p id="tm-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">Nada cadastrado ainda.</p>
       </div>
 
       <!-- PRINTS DE CLIENTES -->

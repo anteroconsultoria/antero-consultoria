@@ -216,8 +216,8 @@ function cleanQuote(text) {
 }
 
 function renderTestimonials(list) {
-  // Casos de sucesso: cada slide mostra a logo grande do cliente e o depoimento.
-  const withText = list.filter((t) => cleanQuote(t.texto));
+  // Depoimentos: só os que não são casos de sucesso (esses ficam na seção própria).
+  const withText = list.filter((t) => !t.registroConcedido && cleanQuote(t.texto));
   if (!withText.length) return false;
   const track = document.getElementById('testimonials-track');
 
@@ -232,7 +232,6 @@ function renderTestimonials(list) {
           ${logo
             ? `<img src="${escapeHtml(logo)}" alt="Logomarca ${marca}" referrerpolicy="no-referrer" />`
             : `<span class="font-display font-extrabold text-2xl text-antero-dark text-center px-4">${marca}</span>`}
-          ${t.registroConcedido ? '<span class="case-badge"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido</span>' : ''}
         </div>
         <div class="flex flex-col justify-between min-w-0">
           <div>
