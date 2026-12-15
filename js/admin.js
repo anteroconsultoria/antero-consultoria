@@ -5,7 +5,7 @@
 (() => {
   const TOKEN_KEY = 'antero_admin_token';
   const cfg = window.ANTERO_CONFIG || {};
-  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, editing: null };
+  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, certData: null, certRemoved: false, editing: null };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -32,9 +32,9 @@
     el.classList.toggle('hidden', !msg);
   }
 
-  async function call(action, data = {}) {
+  async function call(action, data = {}, timeoutMs) {
     try {
-      return await anteroApi.post(action, Object.assign({ token: token() }, data));
+      return await anteroApi.post(action, Object.assign({ token: token() }, data), timeoutMs);
     } catch (err) {
       if (err.code === 'SESSION_EXPIRED') {
         sessionStorage.removeItem(TOKEN_KEY);
@@ -94,6 +94,7 @@
   function selectTab(name) {
     document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${name}`));
+    document.dispatchEvent(new CustomEvent('admin:tab', { detail: name }));
   }
   document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
 
@@ -262,6 +263,8 @@
           <p class="text-sm text-slate-600 mt-1 line-clamp-2">${t.texto ? `"${esc(t.texto)}"` : '<em>Só logomarca (aparece na faixa de logos)</em>'}</p>
           <p class="text-[11px] mt-2 flex flex-wrap gap-2">
             <span class="px-2 py-0.5 rounded-full ${t.visivel ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${t.visivel ? 'No site' : 'Oculto'}</span>
+            ${t.registroConcedido ? '<span class="px-2 py-0.5 rounded-full bg-antero-tealSoft text-antero-tealDark">Registro concedido</span>' : ''}
+            ${t.registroConcedido && t.certificado ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Com certificado</span>' : ''}
             ${t.autorizacaoArquivada ? '' : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Autorização não marcada</span>'}
           </p>
         </div>
@@ -295,11 +298,31 @@
     }
   }
 
+  function setCertStatus(url, label) {
+    const open = $('tm-cert-open');
+    $('tm-cert-status').textContent = label || (url ? 'Certificado enviado.' : 'Nenhum certificado enviado.');
+    if (url && /^https:\/\//.test(url)) {
+      open.href = url;
+      open.classList.remove('hidden');
+    } else {
+      open.removeAttribute('href');
+      open.classList.add('hidden');
+    }
+    $('tm-cert-remove').classList.toggle('hidden', !url && !label);
+  }
+
+  function toggleRegistroFields() {
+    $('tm-registro-fields').classList.toggle('hidden', !$('tm-registro').checked);
+  }
+  $('tm-registro').addEventListener('change', toggleRegistroFields);
+
   function openForm(item) {
     state.editing = item || null;
     state.logoData = null;
     state.logoRemoved = false;
-    $('tm-form-title').textContent = item ? 'Editar depoimento' : 'Novo depoimento';
+    state.certData = null;
+    state.certRemoved = false;
+    $('tm-form-title').textContent = item ? 'Editar cliente' : 'Novo cliente';
     $('tm-id').value = item ? item.id : '';
     $('tm-nome').value = item ? item.nome : '';
     $('tm-cargo').value = item ? item.cargo : '';
@@ -310,6 +333,15 @@
     $('tm-visivel').checked = item ? !!item.visivel : true;
     $('tm-logo-file').value = '';
     setLogoPreview(item ? safeUrl(item.logo) : '');
+    $('tm-registro').checked = item ? !!item.registroConcedido : false;
+    $('tm-processo').value = item ? item.numeroProcesso || '' : '';
+    $('tm-concessao').value = item ? item.dataConcessao || '' : '';
+    $('tm-cert-file').value = '';
+    setCertStatus(item ? safeUrl(item.certificado) : '');
+    $('tm-site').value = item ? item.site || '' : '';
+    $('tm-instagram').value = item && item.instagram ? '@' + item.instagram : '';
+    $('tm-whatsapp').value = item ? item.whatsappCliente || '' : '';
+    toggleRegistroFields();
     showError('tm-error', '');
     $('tm-form').classList.remove('hidden');
     $('tm-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -365,6 +397,59 @@
     }
   });
 
+  // Certificado: imagem é reduzida (máx. 1800 px); PDF vai como está (máx. 6 MB).
+  function readCertificate(file) {
+    return new Promise((resolve, reject) => {
+      if (file.type === 'application/pdf') {
+        if (file.size > 6 * 1024 * 1024) return reject(new Error('PDF acima de 6 MB. Use um arquivo menor.'));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Não foi possível ler o PDF.'));
+        reader.onload = () => resolve(reader.result);
+        return reader.readAsDataURL(file);
+      }
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('Envie o certificado em PDF, JPG ou PNG.'));
+      if (file.size > 15 * 1024 * 1024) return reject(new Error('Imagem muito grande (máx. 15 MB).'));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Imagem inválida.'));
+        img.onload = () => {
+          const scale = Math.min(1, 1800 / Math.max(img.naturalWidth || 1800, img.naturalHeight || 1800));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round((img.naturalWidth || 1800) * scale);
+          canvas.height = Math.round((img.naturalHeight || 1800) * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $('tm-cert-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      state.certData = await readCertificate(file);
+      state.certRemoved = false;
+      setCertStatus('', `Pronto para enviar: ${file.name}`);
+    } catch (err) {
+      showError('tm-error', err.message);
+    }
+  });
+
+  $('tm-cert-remove').addEventListener('click', () => {
+    state.certData = null;
+    state.certRemoved = true;
+    $('tm-cert-file').value = '';
+    setCertStatus('');
+  });
+
   $('tm-logo-remove').addEventListener('click', () => {
     state.logoData = null;
     state.logoRemoved = true;
@@ -384,7 +469,16 @@
       estrelas: Number($('tm-estrelas').value),
       autorizacaoArquivada: $('tm-autorizacao').checked,
       visivel: $('tm-visivel').checked,
+      registroConcedido: $('tm-registro').checked,
+      numeroProcesso: $('tm-processo').value.trim(),
+      dataConcessao: $('tm-concessao').value,
+      site: $('tm-site').value.trim(),
+      instagram: $('tm-instagram').value.trim(),
+      whatsappCliente: $('tm-whatsapp').value.trim(),
     };
+    if (state.certData) item.certificado = state.certData;
+    else if (state.certRemoved) item.certificado = '';
+    else if (state.editing) item.certificado = state.editing.certificado || '';
     if (state.logoData) item.logo = state.logoData;
     else if (state.logoRemoved) item.logo = '';
     else if (state.editing) item.logo = state.editing.logo || '';
@@ -405,7 +499,7 @@
       else state.testimonials.push(res.item);
       renderTestimonials();
       closeForm();
-      toast('Depoimento salvo. O site atualiza em até 5 minutos.');
+      toast('Cliente salvo. O site atualiza em até 5 minutos.');
     } catch (err) {
       showError('tm-error', err.message);
     } finally {
@@ -464,6 +558,9 @@
       btn.disabled = false;
     }
   });
+
+  // Funções compartilhadas com js/admin-portal.js (Área do Cliente).
+  window.anteroAdmin = { call, toast, esc, icons, brDate };
 
   // ------------------------------------------------------------ INÍCIO
 
