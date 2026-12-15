@@ -215,111 +215,92 @@ function cleanQuote(text) {
   return String(text || '').trim().replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim();
 }
 
-function renderTestimonials(list) {
-  // Depoimentos: só os que não são casos de sucesso (esses ficam na seção própria).
-  const withText = list.filter((t) => !t.registroConcedido && cleanQuote(t.texto));
-  if (!withText.length) return false;
-  const track = document.getElementById('testimonials-track');
+// Depoimentos: cada fala mostra o que o cliente disse em destaque, com a logo pequena da marca.
+// Entram os depoimentos de texto (aba Depoimentos do painel) e os prints (aba Prints).
+// O print fica em segundo plano, numa miniatura que abre a imagem.
+function normName(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
 
-  track.innerHTML = withText
-    .map((t) => {
-      const logo = safeImageUrl(t.logo);
-      const marca = escapeHtml(t.empresa || t.nome || 'Cliente');
-      const who = [t.cargo, t.empresa].filter(Boolean).map(escapeHtml).join(' • ');
-      return `
-      <article class="testimonial-card">
-        <div class="case-logo">
-          ${logo
-            ? `<img src="${escapeHtml(logo)}" alt="Logomarca ${marca}" referrerpolicy="no-referrer" />`
-            : `<span class="font-display font-extrabold text-2xl text-antero-dark text-center px-4">${marca}</span>`}
-        </div>
-        <div class="flex flex-col justify-between min-w-0">
-          <div>
-            ${starsHtml(t.estrelas)}
-            <i data-lucide="quote" class="w-8 h-8 text-antero-teal/30 mb-2"></i>
-            <p class="text-slate-700 text-base sm:text-lg leading-relaxed italic">${escapeHtml(cleanQuote(t.texto))}</p>
-          </div>
-          <div class="mt-6 pt-5 border-t border-slate-100">
-            ${t.nome ? `<p class="font-display font-bold text-antero-dark">${escapeHtml(t.nome)}</p>` : ''}
-            ${who ? `<p class="text-sm text-antero-muted">${who}</p>` : ''}
-          </div>
-        </div>
-      </article>`;
-    })
-    .join('');
+// Acha a logo da marca: pelo nome da empresa escrito no depoimento ou no campo "Cliente" do print.
+function findBrandLogo(list, text) {
+  const n = normName(text);
+  if (!n) return null;
+  let best = null;
+  list.forEach((t) => {
+    const logo = safeImageUrl(t.logo);
+    const emp = normName(t.empresa);
+    if (!logo || !emp || emp.length < 3) return;
+    if (n.includes(emp) && (!best || emp.length > best.len)) best = { logo, empresa: t.empresa, len: emp.length };
+  });
+  return best;
+}
 
-  document.getElementById('testimonials-block').classList.remove('hidden');
-  setupCarousel(track, document.getElementById('testimonials-dots'));
+function initials(text) {
+  return String(text || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+}
+
+function falaCard(f) {
+  const logo = f.logo
+    ? `<img src="${escapeHtml(f.logo)}" alt="Logo ${escapeHtml(f.empresa || f.nome || 'cliente')}" loading="lazy" referrerpolicy="no-referrer" draggable="false" />`
+    : `<span>${escapeHtml(initials(f.empresa || f.nome))}</span>`;
+  const quote = f.texto
+    ? `<blockquote class="fala-texto">“${escapeHtml(f.texto)}”</blockquote>`
+    : '<p class="fala-texto fala-texto-vazio">Mensagem enviada pelo cliente</p>';
+  return `<figure class="fala-card">
+      ${starsHtml(f.estrelas)}
+      ${quote}
+      <figcaption class="fala-autor">
+        <span class="fala-logo">${logo}</span>
+        <span class="min-w-0 flex-1">
+          ${f.nome ? `<strong class="block text-sm text-antero-dark truncate">${escapeHtml(f.nome)}</strong>` : ''}
+          ${f.empresa ? `<span class="block text-xs text-antero-muted truncate">${escapeHtml(f.empresa)}</span>` : ''}
+        </span>
+        ${f.print != null ? `<button type="button" class="fala-print" data-print="${f.print}" aria-label="Ver a mensagem${f.empresa ? ` de ${escapeHtml(f.empresa)}` : ''}"><img src="${escapeHtml(f.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" /></button>` : ''}
+      </figcaption>
+    </figure>`;
+}
+
+function renderFalas(list, prints) {
+  const block = document.getElementById('falas-block');
+  const grid = document.getElementById('falas-grid');
+  if (!block || !grid) return false;
+  const falas = [];
+  list
+    .filter((t) => !t.registroConcedido && cleanQuote(t.texto))
+    .forEach((t) => {
+      const own = safeImageUrl(t.logo);
+      const found = own ? null : findBrandLogo(list, t.empresa);
+      falas.push({ texto: cleanQuote(t.texto), nome: t.nome, empresa: [t.cargo, t.empresa].filter(Boolean).join(' • '), logo: own || (found && found.logo), estrelas: t.estrelas });
+    });
+  const printList = (prints || []).filter((p) => safeImageUrl(p.imagem));
+  printList.forEach((p, i) => {
+    // "Bárbara Albuquerque - Um Celular e Um Sonho": antes do traço é a pessoa, depois a empresa.
+    const parts = String(p.cliente || '').split(/\s+[-–—]\s+/);
+    const found = findBrandLogo(list, p.cliente);
+    const nome = parts.length > 1 ? parts[0] : found ? '' : p.cliente;
+    const empresa = parts.length > 1 ? parts.slice(1).join(' - ') : found ? p.cliente : '';
+    falas.push({ texto: cleanQuote(p.legenda), nome, empresa, logo: found && found.logo, print: i, imagem: safeImageUrl(p.imagem) });
+  });
+  if (!falas.length) {
+    block.classList.add('hidden');
+    return false;
+  }
+  grid.innerHTML = falas.map(falaCard).join('');
+  grid.onclick = (e) => {
+    const b = e.target.closest('[data-print]');
+    if (!b) return;
+    const items = printList.map((p) => ({
+      src: safeImageUrl(p.imagem),
+      alt: 'Print de mensagem enviada por cliente',
+      caption: [p.cliente, p.legenda].filter(Boolean).join(' · '),
+    }));
+    openGallery(items, Number(b.dataset.print), 'Mensagens de clientes');
+  };
+  block.classList.remove('hidden');
   return true;
 }
 
-function setupCarousel(track, dotsEl) {
-  const prev = document.getElementById('testimonials-prev');
-  const next = document.getElementById('testimonials-next');
-  const cards = Array.from(track.children);
-
-  const perView = () => {
-    const first = cards[0];
-    const w = first ? first.getBoundingClientRect().width : 0;
-    return w ? Math.max(1, Math.round(track.clientWidth / w)) : 1;
-  };
-  const pages = () => Math.max(1, Math.ceil(cards.length / perView()));
-  const currentPage = () => Math.min(pages() - 1, Math.round(track.scrollLeft / (track.clientWidth || 1)));
-  const goTo = (page) => {
-    const total = pages();
-    const target = ((page % total) + total) % total;
-    track.scrollTo({ left: target * track.clientWidth, behavior: 'smooth' });
-  };
-  const updateDots = () => {
-    const page = currentPage();
-    dotsEl.querySelectorAll('.carousel-dot').forEach((d, i) => d.setAttribute('aria-current', i === page ? 'true' : 'false'));
-  };
-  const renderDots = () => {
-    const total = pages();
-    const showNav = total > 1;
-    prev.classList.toggle('hidden', !showNav);
-    next.classList.toggle('hidden', !showNav);
-    dotsEl.innerHTML = showNav
-      ? Array.from({ length: total }, (_, i) => `<button type="button" class="carousel-dot" aria-label="Ir para o grupo ${i + 1}" data-page="${i}"></button>`).join('')
-      : '';
-    updateDots();
-  };
-
-  // Avança sozinho a cada 7 segundos e pausa quando a pessoa interage.
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let timer = null;
-  const stop = () => {
-    clearInterval(timer);
-    timer = null;
-  };
-  const start = () => {
-    stop();
-    if (reduceMotion || pages() < 2) return;
-    timer = setInterval(() => goTo(currentPage() + 1), 6000);
-  };
-
-  prev.onclick = () => { goTo(currentPage() - 1); start(); };
-  next.onclick = () => { goTo(currentPage() + 1); start(); };
-  dotsEl.onclick = (e) => {
-    const btn = e.target.closest('[data-page]');
-    if (btn) { goTo(Number(btn.dataset.page)); start(); }
-  };
-  track.addEventListener('scroll', () => window.requestAnimationFrame(updateDots), { passive: true });
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { goTo(currentPage() + 1); start(); }
-    if (e.key === 'ArrowLeft') { goTo(currentPage() - 1); start(); }
-  });
-  track.addEventListener('mouseenter', stop);
-  track.addEventListener('mouseleave', start);
-  track.addEventListener('touchstart', stop, { passive: true });
-  window.addEventListener('resize', () => { renderDots(); start(); });
-
-  renderDots();
-  start();
-}
-
-// Com 3 logos ou mais, a faixa vai para o topo da página, pequena e discreta.
-// Com menos, ficam só as logos paradas perto dos depoimentos, uma vez cada (no topo ficaria vazia).
 const TOP_LOGOS_MIN = 3;
 
 function fillLogoTrack(track, logos, minItems, minLoop) {
@@ -429,55 +410,109 @@ function imagesBlock(t, index) {
     </button>`;
 }
 
+// Casos de sucesso: cartões compactos (logo e nome). Ao clicar, abre uma janela só da empresa,
+// com a experiência, o processo, as imagens e os links.
+function casoDetail(t, index) {
+  const logo = safeImageUrl(t.logo);
+  const name = escapeHtml(t.empresa || t.nome);
+  const meta = [
+    t.numeroProcesso ? `Processo INPI nº ${escapeHtml(t.numeroProcesso)}` : '',
+    t.dataConcessao ? `Concedido em ${formatDateBR(t.dataConcessao)}` : '',
+  ].filter(Boolean).join(' · ');
+  const links = clientLinks(t);
+  return `
+    <div class="flex flex-col sm:flex-row gap-5 sm:items-center">
+      <div class="caso-detail-logo">${logo ? `<img src="${escapeHtml(logo)}" alt="Marca ${name}" referrerpolicy="no-referrer" draggable="false" />` : `<span class="font-display font-extrabold text-xl text-antero-dark text-center">${name}</span>`}</div>
+      <div class="min-w-0">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
+          <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido pelo INPI
+        </span>
+        <h3 id="caso-modal-title" class="font-display font-bold text-2xl text-antero-dark mt-3">${name}</h3>
+        ${t.nome && t.empresa ? `<p class="text-sm text-antero-muted">${escapeHtml(t.nome)}${t.cargo ? `, ${escapeHtml(t.cargo)}` : ''}</p>` : ''}
+        ${meta ? `<p class="text-xs text-antero-muted mt-1">${meta}</p>` : ''}
+      </div>
+    </div>
+    ${t.texto ? `<blockquote class="caso-detail-texto">“${escapeHtml(cleanQuote(t.texto))}”</blockquote>` : ''}
+    <div class="mt-6 flex flex-col gap-3">
+      ${imagesBlock(t, index)}
+      ${links ? `<div class="flex flex-wrap gap-2">${links}</div>` : ''}
+    </div>`;
+}
+
+let casosList = [];
+
+function openCaso(index) {
+  const t = casosList[index];
+  if (!t) return;
+  const modal = document.getElementById('caso-modal');
+  document.getElementById('caso-modal-body').innerHTML = casoDetail(t, index);
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  refreshIcons();
+  const closeBtn = modal.querySelector('[data-close-caso].carousel-btn');
+  if (closeBtn) closeBtn.focus();
+}
+
+function closeCaso() {
+  document.getElementById('caso-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function openCasoImages(index) {
+  const t = casosList[index];
+  if (!t) return;
+  const name = t.empresa || t.nome || 'cliente';
+  const items = (t.imagens || []).filter((im) => safeImageUrl(im.url)).map((im) => ({
+    src: safeImageUrl(im.url),
+    caption: im.legenda || '',
+    alt: im.legenda ? `${im.legenda}, ${name}` : `Imagem de ${name}`,
+  }));
+  openGallery(items, 0, `Imagens de ${name}`);
+}
+
+function setupCasoModal() {
+  const modal = document.getElementById('caso-modal');
+  if (!modal || modal.dataset.ready) return;
+  modal.dataset.ready = '1';
+  modal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-caso]')) return closeCaso();
+    const g = e.target.closest('[data-gallery]');
+    if (g) openCasoImages(Number(g.dataset.gallery));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+    // Com a galeria aberta por cima, o Esc fecha só a galeria.
+    if (!document.getElementById('cert-modal').classList.contains('hidden')) return;
+    closeCaso();
+  });
+}
+
 function renderRegisteredClients(list) {
   const clients = list.filter((t) => t.registroConcedido);
   if (!clients.length) return false;
+  casosList = clients;
   const grid = document.getElementById('clientes-grid');
   grid.innerHTML = clients
     .map((t, index) => {
       const logo = safeImageUrl(t.logo);
       const name = escapeHtml(t.empresa || t.nome);
-      const meta = [
-        t.numeroProcesso ? `Processo INPI nº ${escapeHtml(t.numeroProcesso)}` : '',
-        t.dataConcessao ? `Concedido em ${formatDateBR(t.dataConcessao)}` : '',
-      ].filter(Boolean).join(' · ');
-      const links = clientLinks(t);
       return `
-      <article class="cliente-card">
-        <div class="cliente-logo">
-          ${logo ? `<img src="${escapeHtml(logo)}" alt="Marca ${name}" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="font-display font-extrabold text-2xl text-antero-dark text-center">${name}</span>`}
-        </div>
-        <div class="p-6 flex flex-col flex-1 gap-4">
-          <div>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
-              <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido pelo INPI
-            </span>
-            <h3 class="font-display font-bold text-xl text-antero-dark mt-3">${name}</h3>
-            ${t.nome && t.empresa ? `<p class="text-sm text-antero-muted">${escapeHtml(t.nome)}${t.cargo ? `, ${escapeHtml(t.cargo)}` : ''}</p>` : ''}
-            ${meta ? `<p class="text-xs text-antero-muted mt-1">${meta}</p>` : ''}
-          </div>
-          ${t.texto ? `<p class="text-sm text-slate-700 leading-relaxed">"${escapeHtml(t.texto)}"</p>` : ''}
-          <div class="mt-auto flex flex-col gap-3">
-            ${imagesBlock(t, index)}
-            ${links ? `<div class="flex flex-wrap gap-2">${links}</div>` : ''}
-          </div>
-        </div>
-      </article>`;
+      <button type="button" class="caso-card" data-caso="${index}" aria-label="Ver o caso de ${name}">
+        <span class="caso-card-logo">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" />` : `<span class="font-display font-extrabold text-lg text-antero-dark text-center">${name}</span>`}</span>
+        <span class="p-4 flex flex-col gap-1 text-left">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido</span>
+          <span class="font-display font-bold text-base text-antero-dark leading-tight">${name}</span>
+          <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-antero-teal">Ver o caso<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        </span>
+      </button>`;
     })
     .join('');
   document.getElementById('clientes').classList.remove('hidden');
   document.querySelectorAll('[data-clientes-link]').forEach((a) => a.classList.remove('hidden'));
+  setupCasoModal();
   grid.onclick = (e) => {
-    const btn = e.target.closest('[data-gallery]');
-    if (!btn) return;
-    const t = clients[Number(btn.dataset.gallery)];
-    const name = t.empresa || t.nome || 'cliente';
-    const items = (t.imagens || []).filter((im) => safeImageUrl(im.url)).map((im) => ({
-      src: safeImageUrl(im.url),
-      caption: im.legenda || '',
-      alt: im.legenda ? `${im.legenda}, ${name}` : `Imagem de ${name}`,
-    }));
-    openGallery(items, 0, `Imagens de ${name}`);
+    const btn = e.target.closest('[data-caso]');
+    if (btn) openCaso(Number(btn.dataset.caso));
   };
   return true;
 }
@@ -495,7 +530,8 @@ function setupImageModal() {
   const close = () => {
     modal.classList.add('hidden');
     img.removeAttribute('src');
-    document.body.style.overflow = '';
+    const caso = document.getElementById('caso-modal');
+    document.body.style.overflow = caso && !caso.classList.contains('hidden') ? 'hidden' : '';
   };
   modal.addEventListener('click', (e) => {
     if (e.target.closest('[data-close-cert]')) return close();
@@ -538,53 +574,141 @@ function openImageModal(src, title, alt) {
   openGallery([{ src, alt, caption: '' }], 0, title);
 }
 
-function renderPrints(prints) {
-  const block = document.getElementById('prints-block');
-  const grid = document.getElementById('prints-grid');
-  if (!block || !grid) return false;
-  const list = (prints || []).filter((p) => safeImageUrl(p.imagem));
-  if (!list.length) {
-    block.classList.add('hidden');
-    return false;
-  }
-  grid.innerHTML = list
-    .map((p, i) => {
-      const who = p.cliente ? escapeHtml(p.cliente) : '';
-      return `<figure class="print-card">
-        <button type="button" class="print-thumb" data-print="${i}" aria-label="Ampliar mensagem${who ? ` de ${who}` : ''}">
-          <img src="${escapeHtml(safeImageUrl(p.imagem))}" alt="Mensagem enviada por cliente${who ? ` (${who})` : ''}" loading="lazy" referrerpolicy="no-referrer" />
-        </button>
-        ${who || p.legenda ? `<figcaption class="text-xs text-antero-muted mt-2 px-1">${who ? `<strong class="text-antero-dark">${who}</strong>` : ''}${who && p.legenda ? ' · ' : ''}${p.legenda ? escapeHtml(p.legenda) : ''}</figcaption>` : ''}
-      </figure>`;
-    })
-    .join('');
-  grid.onclick = (e) => {
-    const b = e.target.closest('[data-print]');
+// ---------------------------------------------------------------- CARROSSEL DO TOPO (SERVIÇOS)
+// Os slides vêm do painel (aba "Carrossel do topo"). Enquanto não houver slides lá, o site usa estes.
+
+const HERO_STEP_MS = 5000;
+const HERO_ICONS = ['globe-2', 'shield-check', 'plane-takeoff', 'fingerprint', 'trending-up', 'badge-check',
+  'file-check', 'sparkles', 'scale', 'handshake', 'rocket', 'search-check'];
+const DEFAULT_HERO_SLIDES = [
+  { imagem: 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=900&q=80',
+    selo: 'Diagnóstico Exclusivo', titulo: 'Viabilidade INPI + Plano de Expansão', texto: '',
+    destaque: 'Grátis', link: '#agendar', icone: 'globe-2', alt: 'Reunião estratégica de aceleração e internacionalização de marcas' },
+  { imagem: 'assets/img/servicos/registro.svg', selo: 'Registro de marca no INPI',
+    titulo: 'Sua marca é só sua. Registre antes que outro registre.',
+    texto: 'Busca de anterioridade, protocolo por classe e acompanhamento até o certificado.',
+    destaque: 'Proteger', link: '#agendar', icone: 'shield-check' },
+  { imagem: 'assets/img/servicos/internacional.svg', selo: 'Internacionalização Brasil–Mercosul',
+    titulo: 'Leve sua marca para além das fronteiras.',
+    texto: 'Registro internacional, regime de Maquila no Paraguai e conexões comerciais B2B.',
+    destaque: 'Expandir', link: '#agendar', icone: 'plane-takeoff' },
+  { imagem: 'assets/img/servicos/provas.svg', selo: 'Preservação de provas digitais',
+    titulo: 'Copiaram sua marca? Guarde a prova do jeito certo.',
+    texto: 'Coleta de WhatsApp, redes sociais e sites com integridade e cadeia de custódia.',
+    destaque: 'Agir agora', link: '#agendar', icone: 'fingerprint' },
+  { imagem: 'assets/img/servicos/aceleracao.svg', selo: 'Aceleração & Mediação Empresarial',
+    titulo: 'Menos conflito, mais negócio fechado.',
+    texto: 'Estruturação comercial B2B e mediação extrajudicial para resolver conflitos com agilidade.',
+    destaque: 'Acelerar', link: '#agendar', icone: 'trending-up' },
+];
+
+// Aceita as imagens do Drive (https) e as imagens prontas que vêm com o site (assets/img/...).
+function heroImageUrl(url) {
+  const v = String(url || '');
+  if (/^assets\/img\/[a-z0-9_\/-]+\.(svg|png|jpe?g|webp)$/i.test(v) && !v.includes('..')) return v;
+  return safeImageUrl(v);
+}
+
+function heroLink(link) {
+  const v = String(link || '');
+  return /^#[\w-]+$/.test(v) || /^https:\/\/[^\s"'<>]+$/.test(v) ? v : '';
+}
+
+const heroState = { timer: null, index: 0, count: 0, paused: false };
+
+function heroSlideHtml(s, i) {
+  const icon = HERO_ICONS.includes(s.icone) ? s.icone : 'sparkles';
+  const link = heroLink(s.link);
+  const external = link.startsWith('https://');
+  const badge = s.destaque
+    ? link
+      ? `<a href="${escapeHtml(link)}" class="hero-slide-badge hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-antero-teal/25 text-cyan-300 text-xs font-bold shrink-0 transition-colors"${external ? ' target="_blank" rel="noopener noreferrer"' : ''} tabindex="${i === 0 ? '0' : '-1'}">${escapeHtml(s.destaque)}<i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>`
+      : `<span class="hidden sm:inline-flex px-2.5 py-1 rounded-md bg-antero-teal/25 text-cyan-300 text-xs font-bold shrink-0">${escapeHtml(s.destaque)}</span>`
+    : '';
+  return `<div class="hero-slide${i === 0 ? ' is-active' : ''}" role="group" aria-roledescription="slide" aria-label="${i + 1} de ${heroState.count}"${i === 0 ? '' : ' aria-hidden="true"'}>
+    <img src="${escapeHtml(heroImageUrl(s.imagem))}" alt="${escapeHtml(s.alt || s.titulo || '')}" class="hero-slide-img" ${i === 0 ? '' : 'loading="lazy"'} referrerpolicy="no-referrer" draggable="false" />
+    <div class="glass-card hero-slide-card">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-11 h-11 rounded-lg bg-antero-teal/20 border border-antero-teal/40 flex items-center justify-center shrink-0"><i data-lucide="${icon}" class="w-6 h-6 text-cyan-300"></i></div>
+        <div class="min-w-0">
+          ${s.selo ? `<p class="text-xs font-medium text-slate-400 uppercase tracking-wider">${escapeHtml(s.selo)}</p>` : ''}
+          <p class="text-sm sm:text-base font-bold text-white leading-snug">${escapeHtml(s.titulo)}</p>
+          ${s.texto ? `<p class="hidden sm:block text-xs text-slate-300 mt-1 leading-relaxed">${escapeHtml(s.texto)}</p>` : ''}
+        </div>
+      </div>
+      ${badge}
+    </div>
+  </div>`;
+}
+
+function showHeroSlide(n) {
+  const slides = document.querySelectorAll('#hero-slides .hero-slide');
+  if (!slides.length) return;
+  heroState.index = (n + slides.length) % slides.length;
+  slides.forEach((el, i) => {
+    const on = i === heroState.index;
+    el.classList.toggle('is-active', on);
+    if (on) el.removeAttribute('aria-hidden');
+    else el.setAttribute('aria-hidden', 'true');
+    el.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', on ? '0' : '-1'));
+  });
+  document.querySelectorAll('#hero-dots button').forEach((b, i) => b.setAttribute('aria-current', i === heroState.index ? 'true' : 'false'));
+}
+
+function restartHeroTimer() {
+  clearInterval(heroState.timer);
+  heroState.timer = null;
+  if (heroState.count < 2) return;
+  heroState.timer = setInterval(() => {
+    if (heroState.paused || document.hidden) return;
+    showHeroSlide(heroState.index + 1);
+  }, HERO_STEP_MS);
+}
+
+function renderHeroSlides(list) {
+  const box = document.getElementById('hero-slides');
+  const dots = document.getElementById('hero-dots');
+  if (!box || !dots) return;
+  const slides = (Array.isArray(list) ? list : DEFAULT_HERO_SLIDES).filter((s) => s && s.titulo && heroImageUrl(s.imagem));
+  if (!slides.length) return; // sem slides válidos: fica a foto que já está na página
+  heroState.count = slides.length;
+  heroState.index = 0;
+  box.innerHTML = slides.map(heroSlideHtml).join('');
+  dots.innerHTML = slides.length > 1
+    ? slides.map((s, i) => `<button type="button" data-hero-dot="${i}" aria-label="Ver ${escapeHtml(s.selo || s.titulo)}" aria-current="${i === 0 ? 'true' : 'false'}"></button>`).join('')
+    : '';
+  refreshIcons();
+  restartHeroTimer();
+}
+
+function setupHeroCarousel() {
+  const root = document.getElementById('hero-carousel');
+  if (!root) return;
+  root.addEventListener('mouseenter', () => { heroState.paused = true; });
+  root.addEventListener('mouseleave', () => { heroState.paused = false; });
+  root.addEventListener('focusin', () => { heroState.paused = true; });
+  root.addEventListener('focusout', () => { heroState.paused = false; });
+  document.getElementById('hero-dots').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hero-dot]');
     if (!b) return;
-    const items = list.map((p) => ({
-      src: safeImageUrl(p.imagem),
-      alt: 'Print de mensagem enviada por cliente',
-      caption: [p.cliente, p.legenda].filter(Boolean).join(' · '),
-    }));
-    openGallery(items, Number(b.dataset.print), 'Mensagens de clientes');
-  };
-  block.classList.remove('hidden');
-  return true;
+    showHeroSlide(Number(b.dataset.heroDot));
+    restartHeroTimer();
+  });
+  renderHeroSlides(null);
 }
 
 async function loadClientsSection() {
   if (!anteroApi.isConfigured()) return;
   try {
     const data = await anteroApi.get('public');
+    if (Array.isArray(data.slides)) renderHeroSlides(data.slides);
     const list = Array.isArray(data.testimonials) ? data.testimonials : [];
-    // A seção precisa aparecer antes de medir o carrossel.
     document.getElementById('resultados').classList.remove('hidden');
     const hasClients = renderRegisteredClients(list);
-    const hasTestimonials = renderTestimonials(list);
+    const hasFalas = renderFalas(list, data.prints);
     const hasLogos = renderLogos(list);
-    const hasPrints = renderPrints(data.prints);
     if (hasClients) refreshIcons();
-    if (hasTestimonials || hasLogos || hasPrints) {
+    if (hasFalas || hasLogos) {
       document.querySelectorAll('[data-resultados-link]').forEach((a) => a.classList.remove('hidden'));
       refreshIcons();
     } else {
@@ -606,6 +730,7 @@ function closeMobileMenu() {
 
 document.addEventListener('DOMContentLoaded', () => {
   refreshIcons();
+  setupHeroCarousel();
   initBookingForm();
 
   document.getElementById('current-year').textContent = new Date().getFullYear();

@@ -263,26 +263,24 @@
           </div>
 
           <div class="lg:col-span-5">
-            <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-antero-darkCard p-2 shadow-2xl">
-              <img
-                src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=900&q=80"
-                alt="Reunião estratégica de aceleração e internacionalização de marcas"
-                class="w-full h-[360px] sm:h-[420px] object-cover rounded-xl opacity-90"
-              />
-              <div class="glass-card absolute bottom-5 left-5 right-5 rounded-xl p-4 sm:p-5 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3.5">
-                  <div class="w-11 h-11 rounded-lg bg-antero-teal/20 border border-antero-teal/40 flex items-center justify-center shrink-0">
-                    <i data-lucide="globe-2" class="w-6 h-6 text-cyan-300"></i>
-                  </div>
-                  <div>
-                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Diagnóstico Exclusivo</p>
-                    <p class="text-sm sm:text-base font-bold text-white">Viabilidade INPI + Plano de Expansão</p>
+            <!-- Carrossel do topo: um slide por serviço, troca a cada 5 segundos. Edite em admin.html > "Carrossel do topo". -->
+            <div id="hero-carousel" class="hero-carousel relative rounded-2xl overflow-hidden border border-white/10 bg-antero-darkCard p-2 shadow-2xl" aria-roledescription="carrossel" aria-label="Nossos serviços">
+              <div id="hero-slides" class="hero-slides relative h-[360px] sm:h-[420px] rounded-xl overflow-hidden" aria-live="off">
+                <div class="hero-slide is-active">
+                  <img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=900&q=80" alt="Reunião estratégica de aceleração e internacionalização de marcas" class="hero-slide-img" />
+                  <div class="glass-card hero-slide-card">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <div class="w-11 h-11 rounded-lg bg-antero-teal/20 border border-antero-teal/40 flex items-center justify-center shrink-0"><i data-lucide="globe-2" class="w-6 h-6 text-cyan-300"></i></div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Diagnóstico Exclusivo</p>
+                        <p class="text-sm sm:text-base font-bold text-white">Viabilidade INPI + Plano de Expansão</p>
+                      </div>
+                    </div>
+                    <span class="hidden sm:inline-flex px-2.5 py-1 rounded-md bg-antero-teal/25 text-cyan-300 text-xs font-bold shrink-0">Grátis</span>
                   </div>
                 </div>
-                <span class="hidden sm:inline-flex px-2.5 py-1 rounded-md bg-antero-teal/25 text-cyan-300 text-xs font-bold">
-                  Grátis
-                </span>
               </div>
+              <div id="hero-dots" class="hero-dots" role="group" aria-label="Escolher serviço"></div>
             </div>
           </div>
         </div>
@@ -612,18 +610,27 @@
     <!-- 7. CASOS DE SUCESSO: clientes com registro concedido (aba "Casos de sucesso" do painel) -->
     <section id="clientes" class="hidden py-20 lg:py-28 bg-white border-t border-slate-200/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="max-w-2xl mb-12">
+        <div class="max-w-2xl mb-10">
           <span class="text-antero-teal font-bold text-xs uppercase tracking-[0.2em]">Casos de sucesso</span>
           <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-antero-dark mt-2 tracking-tight">
             Marcas que confiaram no nosso trabalho e conquistaram o registro
           </h2>
           <p class="text-antero-muted mt-4 leading-relaxed">
-            Conheça empresas que hoje têm a marca protegida, a experiência de cada uma com a Antero e as imagens do registro concedido.
+            Conheça empresas que hoje têm a marca protegida. Clique em uma delas para ver a experiência com a Antero e as imagens do registro.
           </p>
         </div>
-        <div id="clientes-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        <div id="clientes-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
       </div>
     </section>
+
+    <!-- Janela de um caso de sucesso (abre ao clicar no cartão da empresa) -->
+    <div id="caso-modal" class="caso-modal hidden" role="dialog" aria-modal="true" aria-labelledby="caso-modal-title">
+      <div class="cert-modal-backdrop" data-close-caso></div>
+      <div class="caso-modal-box">
+        <button type="button" class="carousel-btn absolute top-3 right-3" data-close-caso aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div id="caso-modal-body"></div>
+      </div>
+    </div>
 
     <!-- Visualização de imagens (somente visualização, sem download) -->
     <div id="cert-modal" class="cert-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
@@ -650,7 +657,7 @@
     <!-- 8. DEPOIMENTOS, PRINTS E LOGOMARCAS (abas "Depoimentos" e "Prints" do painel) -->
     <section id="resultados" class="hidden py-20 lg:py-28 bg-antero-surface overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
           <div class="max-w-2xl">
             <span class="text-antero-teal font-bold text-xs uppercase tracking-[0.2em]">Depoimentos</span>
             <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-antero-dark mt-2 tracking-tight">
@@ -659,24 +666,9 @@
           </div>
         </div>
 
-        <!-- Carrossel de depoimentos -->
-        <div id="testimonials-block" class="hidden">
-          <div class="relative">
-            <div id="testimonials-track" class="testimonials-track" tabindex="0" aria-label="Depoimentos de clientes"></div>
-            <div class="flex items-center justify-between mt-6 gap-4">
-              <div id="testimonials-dots" class="flex flex-wrap gap-2"></div>
-              <div class="flex gap-2">
-                <button type="button" id="testimonials-prev" class="carousel-btn" aria-label="Depoimento anterior"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-                <button type="button" id="testimonials-next" class="carousel-btn" aria-label="Próximo depoimento"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Galeria de prints de mensagens de clientes -->
-        <div id="prints-block" class="hidden mt-14">
-          <p class="text-center text-xs font-bold uppercase tracking-[0.2em] text-antero-muted mb-6">O que os clientes nos escrevem</p>
-          <div id="prints-grid" class="prints-grid"></div>
+        <!-- Falas dos clientes: texto em destaque, logo pequena da marca e o print em miniatura -->
+        <div id="falas-block" class="hidden">
+          <div id="falas-grid" class="falas-grid"></div>
         </div>
       </div>
 

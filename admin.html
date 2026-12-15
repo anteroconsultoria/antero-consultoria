@@ -74,6 +74,7 @@
     <section id="view-panel" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-8">
       <nav class="flex gap-2 overflow-x-auto mb-6" role="tablist">
         <button type="button" class="tab-btn" data-tab="bookings" role="tab"><i data-lucide="calendar-check" class="w-4 h-4"></i>Agendamentos</button>
+        <button type="button" class="tab-btn" data-tab="slides" role="tab"><i data-lucide="gallery-horizontal" class="w-4 h-4"></i>Carrossel do topo</button>
         <button type="button" class="tab-btn" data-tab="casos" role="tab"><i data-lucide="badge-check" class="w-4 h-4"></i>Casos de sucesso</button>
         <button type="button" class="tab-btn" data-tab="depoimentos" role="tab"><i data-lucide="message-square-quote" class="w-4 h-4"></i>Depoimentos</button>
         <button type="button" class="tab-btn" data-tab="prints" role="tab"><i data-lucide="images" class="w-4 h-4"></i>Prints de clientes</button>
@@ -259,6 +260,23 @@
       </div>
 
       <!-- PRINTS DE CLIENTES -->
+      <!-- CARROSSEL DO TOPO -->
+      <div id="tab-slides" class="tab-panel hidden">
+        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Carrossel do topo</h1>
+            <p class="text-sm text-antero-muted">Os slides que passam a cada 5 segundos na foto do topo do site, um para cada serviço. Mude o texto, troque a imagem, mude a ordem ou crie novos.</p>
+          </div>
+          <button type="button" id="sl-new" class="admin-btn-primary"><i data-lucide="plus" class="w-4 h-4"></i>Novo slide</button>
+        </div>
+        <div id="sl-seed-box" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 mb-6">
+          <p class="text-sm mb-3">O site está mostrando os <strong>5 slides prontos</strong> (diagnóstico grátis, registro de marca, internacionalização, provas digitais e aceleração). Traga-os para cá para poder editar cada um.</p>
+          <button type="button" id="sl-seed" class="admin-btn-primary"><i data-lucide="download" class="w-4 h-4"></i>Trazer os slides prontos para editar</button>
+        </div>
+        <div id="sl-grid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <p class="text-xs text-antero-muted mt-4">Dica: o título aparece sempre; o texto menor só aparece em telas de computador. Imagens na horizontal ficam melhores (por exemplo 1200 × 1050 px). Se nenhum slide estiver marcado para aparecer, o site volta a mostrar os slides prontos.</p>
+      </div>
+
       <div id="tab-prints" class="tab-panel hidden">
         <div class="mb-5">
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Prints de clientes</h1>
@@ -351,5 +369,6 @@
   <script src="js/admin.js"></script>
   <script src="js/admin-portal.js"></script>
   <script src="js/admin-prints.js"></script>
+  <script src="js/admin-slides.js"></script>
 </body>
 </html>
