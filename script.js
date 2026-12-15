@@ -320,18 +320,21 @@ function setupCarousel(track, dotsEl) {
 }
 
 // Com 3 logos ou mais, a faixa vai para o topo da página, pequena e discreta.
-// Com menos, fica só a faixa maior perto dos depoimentos (no topo ficaria vazia).
+// Com menos, ficam só as logos paradas perto dos depoimentos, uma vez cada (no topo ficaria vazia).
 const TOP_LOGOS_MIN = 3;
 
-function fillLogoTrack(track, logos, minItems) {
+function fillLogoTrack(track, logos, minItems, minLoop) {
   const html = logos
     .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}"${t.registroConcedido ? ' class="logo-registrada" title="Registro concedido"' : ''} loading="lazy" referrerpolicy="no-referrer" draggable="false" />`)
     .join('');
-  if (logos.length < 2) {
+  if (logos.length < minLoop) {
+    // Poucas logos: cada uma aparece uma vez só, paradas e centralizadas.
     track.innerHTML = html;
     track.classList.add('is-static');
+    track.style.removeProperty('--logos-duration');
     return;
   }
+  track.classList.remove('is-static');
   // A lista é repetida até encher a faixa e depois duplicada para girar sem emenda.
   const reps = Math.max(1, Math.ceil(minItems / logos.length));
   const half = Array.from({ length: reps }, (_, i) => (i ? html.replace(/<img /g, '<img aria-hidden="true" ') : html)).join('');
@@ -349,11 +352,11 @@ function renderLogos(list) {
   });
   if (!logos.length) return false;
   if (logos.length >= TOP_LOGOS_MIN) {
-    fillLogoTrack(document.getElementById('top-logos-track'), logos, 12);
+    fillLogoTrack(document.getElementById('top-logos-track'), logos, 12, TOP_LOGOS_MIN);
     document.getElementById('top-logos').classList.remove('hidden');
     return false;
   }
-  fillLogoTrack(document.getElementById('logos-track'), logos, 8);
+  fillLogoTrack(document.getElementById('logos-track'), logos, 8, Infinity);
   document.getElementById('logos-block').classList.remove('hidden');
   return true;
 }

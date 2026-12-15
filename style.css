@@ -227,7 +227,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Sem animação (opção do Windows/celular): mostra cada logo uma vez, sem as cópias do loop. */
   .logos-track { animation: none; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .logos-track img[aria-hidden="true"] { display: none; }
   .testimonials-track { scroll-behavior: auto; }
 }
 
