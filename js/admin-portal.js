@@ -7,7 +7,7 @@
   const { call, toast, esc, icons, brDate } = A;
   const cfg = window.ANTERO_CONFIG || {};
   const LONG = 90000;
-  const st = { data: null, selected: null, editingProcess: null, certData: null, certRemoved: false, renewalMsg: null };
+  const st = { data: null, selected: null, editingProcess: null, certData: null, certRemoved: false, renewalMsg: null, hist: [], docData: null, docName: '' };
   const CD = window.anteroCountdown;
   const $ = (id) => document.getElementById(id);
 
@@ -195,6 +195,29 @@
         <p class="text-xs text-antero-muted pb-2">Com a data da concessão, o sistema conta os 10 anos até a renovação, mostra o relógio aqui e na Área do Cliente e te avisa por e-mail 6 meses antes.</p>
       </div>
       <div><label class="admin-label" for="pp-proximo">Próximo passo (opcional)</label><input id="pp-proximo" class="form-input" maxlength="500" value="${esc(p ? p.proximoPasso : '')}" /></div>
+      <div class="rounded-xl border border-cyan-200 bg-white p-4 space-y-4">
+        <p class="text-sm font-bold text-antero-tealDark flex items-center gap-2"><i data-lucide="folder-kanban" class="w-4 h-4"></i>Acompanhamento para o cliente (aparece na aba "Marcas em andamento")</p>
+        <div><label class="admin-label" for="pp-info">Informações para o cliente</label><textarea id="pp-info" rows="5" maxlength="5000" class="form-input" placeholder="Explique em palavras simples a situação, o que acontece agora, valores de taxas, orientações...">${esc(p ? p.informacoes : '')}</textarea></div>
+        <div><label class="admin-label" for="pp-pend">O que o cliente precisa fazer (uma pendência por linha)</label><textarea id="pp-pend" rows="3" maxlength="2000" class="form-input" placeholder="Ex: Enviar o contrato social&#10;Pagar a GRU da taxa de concessão">${esc(p ? p.pendencias : '')}</textarea></div>
+        <div class="grid sm:grid-cols-[180px_1fr] gap-4">
+          <div><label class="admin-label" for="pp-prazo">Próximo prazo</label><input id="pp-prazo" type="date" class="form-input" value="${esc(p ? p.proximoPrazo : '')}" /></div>
+          <div><label class="admin-label" for="pp-prazo-desc">O que vence nesse prazo</label><input id="pp-prazo-desc" class="form-input" maxlength="300" placeholder="Ex: Fim do prazo de oposição" value="${esc(p ? p.proximoPrazoDescricao : '')}" /></div>
+        </div>
+        <div>
+          <span class="admin-label">Histórico de andamentos (cada nova "Última diligência" entra aqui sozinha)</span>
+          <div id="pp-hist">${historyList()}</div>
+        </div>
+        <div>
+          <span class="admin-label">Documentos para o cliente (procuração, guias, despachos... ficam privados)</span>
+          ${p ? `<div id="pd-list" class="space-y-1.5 mb-2">${docList(p.id)}</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="pd-titulo" class="form-input flex-1" maxlength="150" placeholder="Nome do documento (ex: Guia da taxa de concessão)" />
+            <label class="admin-btn-secondary cursor-pointer shrink-0"><i data-lucide="paperclip" class="w-4 h-4"></i><span id="pd-file-label">Escolher arquivo</span>
+              <input id="pd-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" /></label>
+            <button type="button" id="pd-send" class="admin-btn-primary shrink-0"><i data-lucide="upload" class="w-4 h-4"></i>Enviar</button>
+          </div>` : '<p class="text-xs text-antero-muted">Salve o processo primeiro para anexar documentos.</p>'}
+        </div>
+      </div>
       <div>
         <span class="admin-label">Certificado de registro (fica privado; só o cliente logado baixa)</span>
         <div class="flex flex-wrap items-center gap-3">
@@ -210,6 +233,42 @@
         <button type="submit" id="pp-save" class="admin-btn-primary"><i data-lucide="save" class="w-4 h-4"></i>Salvar processo</button>
       </div>
     </form>`;
+  }
+
+  function historyList() {
+    if (!st.hist.length) return '<p class="text-xs text-antero-muted">Nenhum andamento registrado ainda.</p>';
+    return `<ol class="space-y-1.5">${st.hist
+      .map((h, i) => `<li class="flex items-start gap-2 text-sm bg-slate-50 rounded-lg px-3 py-2">
+        <span class="font-semibold text-antero-tealDark shrink-0">${h.data ? brDate(h.data) : '-'}</span>
+        <span class="flex-1 whitespace-pre-line">${esc(h.texto)}</span>
+        <button type="button" data-hist-del="${i}" class="text-slate-400 hover:text-rose-600" aria-label="Tirar do histórico"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </li>`)
+      .join('')}</ol>`;
+  }
+
+  function docList(processoId) {
+    const docs = (st.data.documentos || []).filter((d) => d.processoId === processoId);
+    if (!docs.length) return '<p class="text-xs text-antero-muted">Nenhum documento ainda.</p>';
+    return docs
+      .map((d) => `<div class="flex items-center justify-between gap-2 text-sm bg-slate-50 rounded-lg px-3 py-2">
+        <span class="min-w-0 truncate"><strong>${esc(d.titulo)}</strong> <span class="text-xs text-antero-muted">· ${brDateTime(d.criadoEm)}</span></span>
+        <span class="flex gap-1 shrink-0">
+          <button type="button" data-dl-doc="${esc(d.id)}" class="chip-btn border border-slate-200"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+          <button type="button" data-del-doc="${esc(d.id)}" class="chip-btn text-rose-600 border border-rose-200"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </span>
+      </div>`)
+      .join('');
+  }
+
+  function openProcessForm(id) {
+    st.editingProcess = id;
+    st.certData = null;
+    st.certRemoved = false;
+    st.docData = null;
+    st.docName = '';
+    const p = id && id !== 'new' ? st.data.processos.find((x) => x.id === id) : null;
+    st.hist = p && Array.isArray(p.historico) ? p.historico.map((h) => Object.assign({}, h)) : [];
+    renderDetail();
   }
 
   function renderDetail() {
@@ -251,6 +310,11 @@
               <p class="font-semibold">${esc(p.marca)} <span class="text-xs font-bold ml-1 px-2 py-0.5 rounded-full bg-antero-tealSoft text-antero-tealDark">${esc(p.status)}</span></p>
               <p class="text-xs text-antero-muted mt-1">${p.numeroProcesso ? `Processo nº ${esc(p.numeroProcesso)} · ` : ''}Solicitado em ${brDate(p.dataSolicitacao) || '-'} · ${p.temCertificado ? 'com certificado' : 'sem certificado'}</p>
               ${renewalLine(p)}
+              ${(() => {
+                const nd = (st.data.documentos || []).filter((d) => d.processoId === p.id).length;
+                const np = String(p.pendencias || '').split('\n').filter((x) => x.trim()).length;
+                return nd || np || p.proximoPrazo ? `<p class="text-xs text-antero-muted mt-1">${[np ? `${np} pendência(s) do cliente` : '', nd ? `${nd} documento(s)` : '', p.proximoPrazo ? `próximo prazo ${brDate(p.proximoPrazo)}` : ''].filter(Boolean).join(' · ')}</p>` : '';
+              })()}
               ${p.ultimaDiligencia ? `<p class="text-sm mt-1 line-clamp-2">Última diligência${p.dataUltimaDiligencia ? ` (${brDate(p.dataUltimaDiligencia)})` : ''}: ${esc(p.ultimaDiligencia)}</p>` : ''}
             </div>
             <div class="flex sm:flex-col gap-1.5 shrink-0">
@@ -547,6 +611,11 @@ Qualquer dúvida, estamos à disposição.`;
         dataUltimaDiligencia: $('pp-dilig-data').value,
         proximoPasso: $('pp-proximo').value.trim(),
         dataConcessao: $('pp-concessao').value,
+        informacoes: $('pp-info').value.trim(),
+        pendencias: $('pp-pend').value.trim(),
+        proximoPrazo: $('pp-prazo').value,
+        proximoPrazoDescricao: $('pp-prazo-desc').value.trim(),
+        historico: st.hist,
       };
       if (st.certData) item.certificado = st.certData;
       else if (st.certRemoved) item.certificado = '';
@@ -578,6 +647,18 @@ Qualquer dúvida, estamos à disposição.`;
   });
 
   view.addEventListener('change', async (e) => {
+    if (e.target.id === 'pd-file') {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        st.docData = await readFile(file);
+        st.docName = file.name;
+        $('pd-file-label').textContent = file.name.length > 24 ? file.name.slice(0, 22) + '…' : file.name;
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+      return;
+    }
     if (e.target.id === 'pp-cert') {
       const file = e.target.files[0];
       if (!file) return;
@@ -631,16 +712,41 @@ Qualquer dúvida, estamos à disposição.`;
         toast('Não foi possível copiar. Selecione a senha e copie manualmente.', 'error');
       }
     } else if (t.id === 'pp-new') {
-      st.editingProcess = 'new';
-      st.certData = null;
-      st.certRemoved = false;
-      renderDetail();
+      openProcessForm('new');
     } else if (t.dataset.editProc) {
-      st.editingProcess = t.dataset.editProc;
-      st.certData = null;
-      st.certRemoved = false;
-      renderDetail();
+      openProcessForm(t.dataset.editProc);
       $('pp-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (t.dataset.histDel) {
+      st.hist.splice(Number(t.dataset.histDel), 1);
+      $('pp-hist').innerHTML = historyList();
+      icons();
+      toast('Item tirado do histórico. Clique em Salvar processo para confirmar.');
+    } else if (t.id === 'pd-send') {
+      const titulo = $('pd-titulo').value.trim();
+      if (!titulo) return toast('Dê um nome ao documento.', 'error');
+      if (!st.docData) return toast('Escolha o arquivo do documento.', 'error');
+      const processoId = st.editingProcess;
+      await busy(t, async () => {
+        const res = await call('portal_document_save', { processoId, titulo, nomeArquivo: st.docName, arquivo: st.docData }, LONG);
+        (st.data.documentos = st.data.documentos || []).unshift(res.item);
+        st.docData = null;
+        st.docName = '';
+        $('pd-titulo').value = '';
+        $('pd-file-label').textContent = 'Escolher arquivo';
+        $('pd-list').innerHTML = docList(processoId);
+        icons();
+        toast('Documento enviado. O cliente já pode baixar.');
+      });
+    } else if (t.dataset.dlDoc) {
+      await busy(t, async () => download(await call('portal_file', { kind: 'documento', id: t.dataset.dlDoc }, LONG)));
+    } else if (t.dataset.delDoc) {
+      if (!confirm('Apagar este documento? O arquivo vai para a lixeira do Drive.')) return;
+      await busy(t, async () => {
+        await call('portal_document_delete', { id: t.dataset.delDoc });
+        st.data.documentos = st.data.documentos.filter((x) => x.id !== t.dataset.delDoc);
+        $('pd-list').innerHTML = docList(st.editingProcess);
+        icons();
+      });
     } else if (t.id === 'pp-cancel') {
       st.editingProcess = null;
       renderDetail();

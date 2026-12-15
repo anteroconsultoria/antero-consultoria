@@ -114,7 +114,7 @@
     $('view-login').classList.add('hidden');
     $('view-panel').classList.remove('hidden');
     $('btn-logout').classList.remove('hidden');
-    selectTab('processos');
+    selectTab('andamento');
     loadData();
   }
 
@@ -215,13 +215,10 @@
         </div>`;
   }
 
-  function renderProcesses() {
-    const list = state.data.processos;
-    $('proc-empty').classList.toggle('hidden', list.length > 0);
-    $('proc-list').innerHTML = list
-      .map(
-        (p) => `
-      <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
+  const isGranted = (p) => p.status === 'Registro concedido' || !!p.dataConcessao;
+
+  function processHeader(p) {
+    return `
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <p class="text-xs font-bold uppercase tracking-wider text-antero-muted">Marca</p>
@@ -232,8 +229,96 @@
             </p>
           </div>
           <span class="self-start inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-full border ${STATUS_TONE[p.status] || 'bg-antero-tealSoft text-antero-tealDark border-cyan-200'}">${esc(p.status)}</span>
-        </div>
+        </div>`;
+  }
+
+  function sectionTitle(icon, text) {
+    return `<p class="text-xs font-bold uppercase tracking-wider text-antero-muted flex items-center gap-1.5"><i data-lucide="${icon}" class="w-3.5 h-3.5"></i>${text}</p>`;
+  }
+
+  function daysUntil(iso) {
+    const CD = window.anteroCountdown;
+    if (CD && CD.daysLeft) return CD.daysLeft(iso);
+    return Math.ceil((new Date(iso + 'T23:59:59-03:00') - Date.now()) / 86400000);
+  }
+
+  function deadlineBox(p) {
+    if (!p.proximoPrazo) return '';
+    const dl = daysUntil(p.proximoPrazo);
+    const tone = dl < 0 ? 'border-slate-200 bg-slate-50' : dl <= 15 ? 'border-amber-300 bg-amber-50' : 'border-cyan-200 bg-antero-tealSoft/50';
+    const when = dl < 0 ? 'prazo encerrado' : dl === 0 ? 'vence hoje' : dl === 1 ? 'falta 1 dia' : `faltam ${dl} dias`;
+    return `
+        <div class="rounded-xl border ${tone} p-4">
+          ${sectionTitle('calendar-clock', 'Próximo prazo')}
+          <p class="mt-1"><strong>${brDate(p.proximoPrazo)}</strong> <span class="text-sm text-antero-muted">(${when})</span></p>
+          ${p.proximoPrazoDescricao ? `<p class="text-sm mt-1">${esc(p.proximoPrazoDescricao)}</p>` : ''}
+        </div>`;
+  }
+
+  function pendingBox(p) {
+    const items = String(p.pendencias || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    if (!items.length) return '';
+    return `
+        <div class="rounded-xl border border-amber-300 bg-amber-50 p-4">
+          ${sectionTitle('list-checks', 'O que precisamos de você')}
+          <ul class="mt-2 space-y-1.5">${items
+            .map((t) => `<li class="flex items-start gap-2 text-sm"><i data-lucide="circle-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i><span>${esc(t)}</span></li>`)
+            .join('')}</ul>
+          <p class="text-xs text-amber-900 mt-2">Dúvidas? Use a aba "Falar com a equipe". Comprovantes vão na aba "Comprovantes".</p>
+        </div>`;
+  }
+
+  function historyBox(p) {
+    const h = Array.isArray(p.historico) ? p.historico : [];
+    if (!h.length) return '';
+    return `
+        <details class="mt-5 rounded-xl border border-slate-200 p-4" ${h.length <= 3 ? 'open' : ''}>
+          <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-antero-muted">Histórico do processo (${h.length})</summary>
+          <ol class="mt-3 border-l-2 border-cyan-200 ml-1.5 space-y-3">${h
+            .map(
+              (x) => `<li class="pl-4 relative"><span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-antero-teal"></span>
+                <p class="text-xs font-bold text-antero-tealDark">${brDate(x.data) || 'Sem data'}</p>
+                <p class="text-sm whitespace-pre-line">${esc(x.texto)}</p></li>`
+            )
+            .join('')}</ol>
+        </details>`;
+  }
+
+  function docsBox(p) {
+    const docs = (state.data.documentos || []).filter((d) => d.processoId === p.id);
+    if (!docs.length) return '';
+    return `
+        <div class="mt-5">
+          ${sectionTitle('folder-open', 'Documentos')}
+          <div class="mt-2 grid sm:grid-cols-2 gap-2">${docs
+            .map(
+              (d) => `<button type="button" data-doc="${esc(d.id)}" class="flex items-center gap-3 text-left rounded-xl border border-slate-200 bg-white hover:border-antero-teal px-3 py-2.5">
+                <i data-lucide="file-down" class="w-5 h-5 text-antero-teal shrink-0"></i>
+                <span class="min-w-0"><span class="block text-sm font-semibold truncate">${esc(d.titulo)}</span><span class="block text-[11px] text-antero-muted">${brDateTime(d.criadoEm)}</span></span>
+              </button>`
+            )
+            .join('')}</div>
+        </div>`;
+  }
+
+  function certButton(p) {
+    return p.temCertificado
+      ? `<button type="button" data-cert="${esc(p.id)}" class="admin-btn-primary"><i data-lucide="download" class="w-4 h-4"></i><span>Baixar certificado de registro</span></button>`
+      : '<span class="text-xs text-antero-muted">O certificado aparece aqui quando for anexado pela equipe.</span>';
+  }
+
+  function progressCard(p) {
+    const side = [pendingBox(p), deadlineBox(p)].filter(Boolean).join('');
+    return `
+      <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
+        ${processHeader(p)}
         ${timeline(p.status)}
+        ${side ? `<div class="grid sm:grid-cols-2 gap-4 mt-5">${side}</div>` : ''}
+        ${
+          p.informacoes
+            ? `<div class="mt-5 rounded-xl border border-cyan-200 bg-antero-tealSoft/40 p-4">${sectionTitle('info', 'O que você precisa saber')}<p class="text-sm mt-2 whitespace-pre-line leading-relaxed">${esc(p.informacoes)}</p></div>`
+            : ''
+        }
         <div class="grid sm:grid-cols-2 gap-4 mt-5">
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
             <p class="text-xs font-bold uppercase tracking-wider text-antero-muted">Data da solicitação do registro</p>
@@ -245,32 +330,59 @@
           </div>
         </div>
         ${p.proximoPasso ? `<p class="text-sm mt-4"><strong>Próximo passo:</strong> ${esc(p.proximoPasso)}</p>` : ''}
-        ${renewalBox(p)}
+        ${historyBox(p)}
+        ${docsBox(p)}
         <div class="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-100">
           <p class="text-[11px] text-slate-400">Atualizado em ${brDateTime(p.atualizadoEm)}</p>
-          ${
-            p.temCertificado
-              ? `<button type="button" data-cert="${esc(p.id)}" class="admin-btn-primary"><i data-lucide="download" class="w-4 h-4"></i><span>Baixar certificado de registro</span></button>`
-              : '<span class="text-xs text-antero-muted">O certificado aparece aqui quando o registro for concedido.</span>'
-          }
+          ${p.temCertificado ? certButton(p) : '<span class="text-xs text-antero-muted">Quando o registro for concedido, a marca passa para a aba "Marcas concedidas".</span>'}
         </div>
-      </article>`
-      )
-      .join('');
+      </article>`;
+  }
+
+  function grantedCard(p) {
+    return `
+      <article class="bg-white rounded-2xl border border-emerald-200 p-5 sm:p-6 flex flex-col">
+        ${processHeader(p)}
+        ${renewalBox(p)}
+        ${docsBox(p)}
+        ${historyBox(p)}
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-auto pt-5">
+          ${certButton(p)}
+        </div>
+      </article>`;
+  }
+
+  function renderProcesses() {
+    const all = state.data.processos;
+    const progress = all.filter((p) => !isGranted(p));
+    const granted = all.filter(isGranted);
+    $('count-andamento').textContent = progress.length;
+    $('count-concedidas').textContent = granted.length;
+    $('proc-empty').classList.toggle('hidden', progress.length > 0);
+    $('granted-empty').classList.toggle('hidden', granted.length > 0);
+    $('proc-list').innerHTML = progress.map(progressCard).join('');
+    $('granted-list').innerHTML = granted.map(grantedCard).join('');
+    if (!state.tabChosen && !progress.length && granted.length) selectTab('concedidas');
+    state.tabChosen = true;
     if (window.anteroCountdown) window.anteroCountdown.start();
   }
 
-  $('proc-list').addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-cert]');
+  async function onProcessClick(e) {
+    const btn = e.target.closest('[data-cert],[data-doc]');
     if (!btn) return;
     await withButton(btn, async () => {
       try {
-        downloadPayload(await call('client_download_certificate', { processoId: btn.dataset.cert }, UPLOAD_TIMEOUT));
+        const res = btn.dataset.cert
+          ? await call('client_download_certificate', { processoId: btn.dataset.cert }, UPLOAD_TIMEOUT)
+          : await call('client_download_document', { id: btn.dataset.doc }, UPLOAD_TIMEOUT);
+        downloadPayload(res);
       } catch (err) {
         if (err.code !== 'SESSION_EXPIRED') toast(err.message, 'error');
       }
     });
-  });
+  }
+  $('proc-list').addEventListener('click', onProcessClick);
+  $('granted-list').addEventListener('click', onProcessClick);
 
   // ------------------------------------------------------------ COMPROVANTES
 
