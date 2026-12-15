@@ -196,17 +196,23 @@
                 </div>
               </div>
               <div>
-                <span class="admin-label">Certificado de registro</span>
-                <div class="flex flex-wrap items-center gap-3">
-                  <label class="admin-btn-secondary cursor-pointer">
-                    <i data-lucide="file-up" class="w-4 h-4"></i><span>Enviar certificado (PDF, JPG ou PNG)</span>
-                    <input id="tm-cert-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" />
-                  </label>
-                  <span id="tm-cert-status" class="text-xs text-antero-muted">Nenhum certificado enviado.</span>
-                  <a id="tm-cert-open" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-semibold text-antero-teal hover:underline">Abrir</a>
-                  <button type="button" id="tm-cert-remove" class="hidden text-xs font-semibold text-rose-600 hover:underline">Remover certificado</button>
+                <label for="tm-portal-cliente" class="admin-label">Cliente da Área do Cliente (para ele baixar os originais)</label>
+                <select id="tm-portal-cliente" class="form-input"><option value="">Nenhum (só mostrar no site)</option></select>
+              </div>
+              <div class="rounded-xl border border-cyan-200 bg-antero-tealSoft/40 p-4">
+                <span class="admin-label">Imagens (carta de concessão, certificado, prints do cliente)</span>
+                <p class="text-xs text-antero-muted mb-3">O site mostra uma cópia reduzida com marca d'água da Antero, sem botão de baixar. O arquivo original fica na pasta privada e só o cliente escolhido acima baixa, na Área do Cliente, aba "Meus materiais". Confira se a imagem não mostra CPF ou endereço do titular.</p>
+                <div id="tm-img-new-hint" class="text-xs text-antero-muted">Salve o cliente primeiro para enviar imagens.</div>
+                <div id="tm-img-box" class="hidden">
+                  <div id="tm-img-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3"></div>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="tm-img-legenda" class="form-input flex-1" maxlength="150" placeholder="Legenda (ex: Carta de concessão)" />
+                    <label class="admin-btn-secondary cursor-pointer shrink-0"><i data-lucide="image-plus" class="w-4 h-4"></i><span>Adicionar imagens</span>
+                      <input id="tm-img-files" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf" class="hidden" /></label>
+                  </div>
+                  <p id="tm-img-progress" class="text-xs text-antero-tealDark mt-2"></p>
                 </div>
-                <p class="text-xs text-antero-muted mt-1.5">Em imagem, o certificado aparece no site e amplia ao clicar. Em PDF, aparece o botão "Ver certificado". Confira se o arquivo não mostra CPF ou endereço do titular antes de publicar.</p>
+                <p id="tm-cert-legacy" class="hidden text-xs text-amber-800 mt-3">Este cliente tem um certificado enviado no modelo antigo, que não aparece mais no site. Envie-o de novo em "Adicionar imagens". <a id="tm-cert-open" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold underline">Abrir o antigo</a> · <button type="button" id="tm-cert-remove" class="font-semibold underline">Remover o antigo</button></p>
               </div>
             </div>
           </fieldset>
@@ -232,7 +238,7 @@
           <div class="space-y-3">
             <label class="flex items-start gap-2.5 text-sm cursor-pointer">
               <input id="tm-autorizacao" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-antero-teal" />
-              <span>Tenho a autorização do cliente, por escrito, para publicar o texto, a logomarca, o certificado e os links.</span>
+              <span>Tenho a autorização do cliente, por escrito, para publicar o texto, a logomarca, as imagens e os links.</span>
             </label>
             <label class="flex items-start gap-2.5 text-sm cursor-pointer">
               <input id="tm-visivel" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-antero-teal" />

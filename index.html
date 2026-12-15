@@ -289,6 +289,16 @@
       </div>
     </section>
 
+    <!-- Faixa discreta de empresas clientes (aparece com 3 logos ou mais) -->
+    <section id="top-logos" class="hidden bg-white border-b border-slate-200/80 py-5" aria-label="Empresas que trabalham com a Antero">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <p class="shrink-0 text-[11px] font-bold uppercase tracking-[0.18em] text-antero-muted text-center sm:text-left">Empresas que confiam<br class="hidden sm:inline" /> na Antero</p>
+        <div class="logos-marquee flex-1 min-w-0">
+          <div id="top-logos-track" class="logos-track top-logos-track"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- 3. PROVA SOCIAL / AUTORIDADE -->
     <section class="bg-white border-b border-slate-200/80 py-10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -608,22 +618,32 @@
             Marcas que confiaram no nosso trabalho e conquistaram o registro
           </h2>
           <p class="text-antero-muted mt-4 leading-relaxed">
-            Conheça empresas que hoje têm a marca protegida, a experiência de cada uma com a Antero e o certificado de registro concedido.
+            Conheça empresas que hoje têm a marca protegida, a experiência de cada uma com a Antero e as imagens do registro concedido.
           </p>
         </div>
         <div id="clientes-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </div>
     </section>
 
-    <!-- Visualização do certificado -->
+    <!-- Visualização de imagens (somente visualização, sem download) -->
     <div id="cert-modal" class="cert-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
       <div class="cert-modal-backdrop" data-close-cert></div>
       <div class="cert-modal-box">
         <div class="flex items-center justify-between gap-4 mb-4">
-          <h3 id="cert-modal-title" class="font-display font-bold text-lg text-antero-dark">Certificado de registro</h3>
+          <div>
+            <h3 id="cert-modal-title" class="font-display font-bold text-lg text-antero-dark">Imagens</h3>
+            <p id="cert-modal-count" class="text-xs text-antero-muted"></p>
+          </div>
           <button type="button" class="carousel-btn" data-close-cert aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <img id="cert-modal-img" src="" alt="" class="w-full h-auto rounded-lg border border-slate-200" referrerpolicy="no-referrer" />
+        <div class="gallery-stage">
+          <img id="cert-modal-img" src="" alt="" class="w-full h-auto rounded-lg border border-slate-200" referrerpolicy="no-referrer" draggable="false" />
+          <div class="gallery-shield" aria-hidden="true"></div>
+          <button type="button" class="carousel-btn gallery-nav left-2 hidden" data-gallery-prev aria-label="Imagem anterior"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+          <button type="button" class="carousel-btn gallery-nav right-2 hidden" data-gallery-next aria-label="Próxima imagem"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+        </div>
+        <p id="cert-modal-caption" class="text-sm text-antero-dark mt-3"></p>
+        <p class="text-[11px] text-antero-muted mt-1">Cópia somente para visualização. O titular da marca baixa o original na Área do Cliente.</p>
       </div>
     </div>
 

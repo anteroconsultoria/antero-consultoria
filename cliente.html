@@ -89,6 +89,7 @@
       <nav class="flex gap-2 overflow-x-auto pb-2 mb-6" role="tablist" aria-label="Seções da Área do Cliente">
         <button type="button" class="tab-btn" data-tab="andamento" role="tab"><i data-lucide="file-search" class="w-4 h-4"></i>Marcas em andamento <span id="count-andamento" class="tab-count">0</span></button>
         <button type="button" class="tab-btn" data-tab="concedidas" role="tab"><i data-lucide="badge-check" class="w-4 h-4"></i>Marcas concedidas <span id="count-concedidas" class="tab-count">0</span></button>
+        <button type="button" class="tab-btn" data-tab="materiais" role="tab"><i data-lucide="folder-down" class="w-4 h-4"></i>Meus materiais <span id="count-materiais" class="tab-count">0</span></button>
         <button type="button" class="tab-btn" data-tab="comprovantes" role="tab"><i data-lucide="receipt" class="w-4 h-4"></i>Comprovantes</button>
         <button type="button" class="tab-btn" data-tab="contato" role="tab"><i data-lucide="message-circle" class="w-4 h-4"></i>Falar com a equipe</button>
         <button type="button" class="tab-btn" data-tab="reuniao" role="tab"><i data-lucide="calendar-plus" class="w-4 h-4"></i>Agendar reunião</button>
@@ -110,6 +111,15 @@
         <div id="granted-list" class="grid md:grid-cols-2 gap-5"></div>
         <p id="granted-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">
           Você ainda não tem marcas concedidas conosco. Quando o INPI conceder o registro, a marca passa para esta aba.
+        </p>
+      </div>
+
+      <!-- MEUS MATERIAIS -->
+      <div id="tab-materiais" class="tab-panel hidden">
+        <p class="text-sm text-antero-muted mb-4">Todos os arquivos originais das suas marcas, para baixar quando precisar: certificados, cartas de concessão, imagens e documentos enviados pela nossa equipe.</p>
+        <div id="mat-list" class="space-y-5"></div>
+        <p id="mat-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">
+          Ainda não há materiais para baixar. Quando a nossa equipe anexar um arquivo, ele aparece aqui.
         </p>
       </div>
 

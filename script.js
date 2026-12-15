@@ -319,6 +319,26 @@ function setupCarousel(track, dotsEl) {
   start();
 }
 
+// Com 3 logos ou mais, a faixa vai para o topo da página, pequena e discreta.
+// Com menos, fica só a faixa maior perto dos depoimentos (no topo ficaria vazia).
+const TOP_LOGOS_MIN = 3;
+
+function fillLogoTrack(track, logos, minItems) {
+  const html = logos
+    .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}"${t.registroConcedido ? ' class="logo-registrada" title="Registro concedido"' : ''} loading="lazy" referrerpolicy="no-referrer" draggable="false" />`)
+    .join('');
+  if (logos.length < 2) {
+    track.innerHTML = html;
+    track.classList.add('is-static');
+    return;
+  }
+  // A lista é repetida até encher a faixa e depois duplicada para girar sem emenda.
+  const reps = Math.max(1, Math.ceil(minItems / logos.length));
+  const half = Array.from({ length: reps }, (_, i) => (i ? html.replace(/<img /g, '<img aria-hidden="true" ') : html)).join('');
+  track.innerHTML = half + half.replace(/<img (?!aria-hidden)/g, '<img aria-hidden="true" ');
+  track.style.setProperty('--logos-duration', `${Math.max(24, logos.length * reps * 4)}s`);
+}
+
 function renderLogos(list) {
   const seen = new Set();
   const logos = list.filter((t) => {
@@ -328,23 +348,12 @@ function renderLogos(list) {
     return true;
   });
   if (!logos.length) return false;
-
-  const track = document.getElementById('logos-track');
-  const html = logos
-    .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}"${t.registroConcedido ? ' class="logo-registrada" title="Registro concedido"' : ''} loading="lazy" referrerpolicy="no-referrer" />`)
-    .join('');
-
-  if (logos.length < 2) {
-    // Uma logo só: fica parada e centralizada.
-    track.innerHTML = html;
-    track.classList.add('is-static');
-  } else {
-    // A lista é repetida até encher a faixa e depois duplicada para girar sem emenda.
-    const reps = Math.max(1, Math.ceil(8 / logos.length));
-    const half = Array.from({ length: reps }, (_, i) => (i ? html.replace(/<img /g, '<img aria-hidden="true" ') : html)).join('');
-    track.innerHTML = half + half.replace(/<img (?!aria-hidden)/g, '<img aria-hidden="true" ');
-    track.style.setProperty('--logos-duration', `${Math.max(24, logos.length * reps * 4)}s`);
+  if (logos.length >= TOP_LOGOS_MIN) {
+    fillLogoTrack(document.getElementById('top-logos-track'), logos, 12);
+    document.getElementById('top-logos').classList.remove('hidden');
+    return false;
   }
+  fillLogoTrack(document.getElementById('logos-track'), logos, 8);
   document.getElementById('logos-block').classList.remove('hidden');
   return true;
 }
@@ -367,16 +376,14 @@ function clientLinks(t) {
   return links.join('');
 }
 
-function certificateBlock(t) {
-  const url = safeImageUrl(t.certificado);
-  if (!url) return '';
+function imagesBlock(t, index) {
+  const imgs = (t.imagens || []).filter((im) => safeImageUrl(im.url));
+  if (!imgs.length) return '';
   const name = escapeHtml(t.empresa || t.nome || 'cliente');
-  if (t.certificadoTipo === 'imagem') {
-    return `<button type="button" class="cert-thumb" data-cert="${escapeHtml(url)}" data-cert-name="${name}" aria-label="Ampliar o certificado de registro de ${name}">
-        <img src="${escapeHtml(url)}" alt="Certificado de registro da marca ${name}" loading="lazy" referrerpolicy="no-referrer" />
-      </button>`;
-  }
-  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cliente-link w-full justify-center"><i data-lucide="file-badge" class="w-4 h-4 text-antero-teal"></i>Ver certificado de registro</a>`;
+  return `<button type="button" class="cliente-images" data-gallery="${index}" aria-label="Ver as imagens de ${name}">
+      <span class="cliente-images-thumb"><img src="${escapeHtml(safeImageUrl(imgs[0].url))}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" /></span>
+      <span class="flex items-center gap-2 font-semibold text-sm text-antero-dark"><i data-lucide="images" class="w-4 h-4 text-antero-teal"></i>Imagens${imgs.length > 1 ? ` (${imgs.length})` : ''}</span>
+    </button>`;
 }
 
 function renderRegisteredClients(list) {
@@ -384,7 +391,7 @@ function renderRegisteredClients(list) {
   if (!clients.length) return false;
   const grid = document.getElementById('clientes-grid');
   grid.innerHTML = clients
-    .map((t) => {
+    .map((t, index) => {
       const logo = safeImageUrl(t.logo);
       const name = escapeHtml(t.empresa || t.nome);
       const meta = [
@@ -408,7 +415,7 @@ function renderRegisteredClients(list) {
           </div>
           ${t.texto ? `<p class="text-sm text-slate-700 leading-relaxed">"${escapeHtml(t.texto)}"</p>` : ''}
           <div class="mt-auto flex flex-col gap-3">
-            ${certificateBlock(t)}
+            ${imagesBlock(t, index)}
             ${links ? `<div class="flex flex-wrap gap-2">${links}</div>` : ''}
           </div>
         </div>
@@ -417,15 +424,29 @@ function renderRegisteredClients(list) {
     .join('');
   document.getElementById('clientes').classList.remove('hidden');
   document.querySelectorAll('[data-clientes-link]').forEach((a) => a.classList.remove('hidden'));
-  setupCertificateModal();
+  grid.onclick = (e) => {
+    const btn = e.target.closest('[data-gallery]');
+    if (!btn) return;
+    const t = clients[Number(btn.dataset.gallery)];
+    const name = t.empresa || t.nome || 'cliente';
+    const items = (t.imagens || []).filter((im) => safeImageUrl(im.url)).map((im) => ({
+      src: safeImageUrl(im.url),
+      caption: im.legenda || '',
+      alt: im.legenda ? `${im.legenda}, ${name}` : `Imagem de ${name}`,
+    }));
+    openGallery(items, 0, `Imagens de ${name}`);
+  };
   return true;
 }
 
-let imageModalReady = false;
+// Visualização de imagens (vitrine e prints). Sem botão de baixar e sem menu do botão direito.
+// Isso não impede um print de tela: por isso o site só recebe cópias reduzidas com marca d'água,
+// e os originais ficam na Área do Cliente.
+const gallery = { items: [], index: 0, ready: false };
 
 function setupImageModal() {
-  if (imageModalReady) return;
-  imageModalReady = true;
+  if (gallery.ready) return;
+  gallery.ready = true;
   const modal = document.getElementById('cert-modal');
   const img = document.getElementById('cert-modal-img');
   const close = () => {
@@ -433,26 +454,45 @@ function setupImageModal() {
     img.removeAttribute('src');
     document.body.style.overflow = '';
   };
-  modal.addEventListener('click', (e) => { if (e.target.closest('[data-close-cert]')) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  modal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-cert]')) return close();
+    if (e.target.closest('[data-gallery-prev]')) return showGalleryItem(gallery.index - 1);
+    if (e.target.closest('[data-gallery-next]')) return showGalleryItem(gallery.index + 1);
+  });
+  modal.addEventListener('contextmenu', (e) => e.preventDefault());
+  modal.addEventListener('dragstart', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => {
+    if (modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') showGalleryItem(gallery.index - 1);
+    if (e.key === 'ArrowRight') showGalleryItem(gallery.index + 1);
+  });
 }
 
-function openImageModal(src, title, alt) {
-  setupImageModal();
+function showGalleryItem(i) {
+  const n = gallery.items.length;
+  if (!n) return;
+  gallery.index = (i + n) % n;
+  const it = gallery.items[gallery.index];
   const img = document.getElementById('cert-modal-img');
+  img.src = it.src;
+  img.alt = it.alt;
+  document.getElementById('cert-modal-caption').textContent = it.caption || '';
+  document.getElementById('cert-modal-count').textContent = n > 1 ? `${gallery.index + 1} de ${n}` : '';
+  document.querySelectorAll('[data-gallery-prev],[data-gallery-next]').forEach((b) => b.classList.toggle('hidden', n < 2));
+}
+
+function openGallery(items, start, title) {
+  setupImageModal();
+  gallery.items = items;
   document.getElementById('cert-modal-title').textContent = title;
-  img.src = src;
-  img.alt = alt;
+  showGalleryItem(start || 0);
   document.getElementById('cert-modal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 }
 
-function setupCertificateModal() {
-  document.getElementById('clientes-grid').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-cert]');
-    if (!btn) return;
-    openImageModal(btn.dataset.cert, 'Certificado de registro', `Certificado de registro da marca ${btn.dataset.certName}`);
-  });
+function openImageModal(src, title, alt) {
+  openGallery([{ src, alt, caption: '' }], 0, title);
 }
 
 function renderPrints(prints) {
@@ -478,8 +518,12 @@ function renderPrints(prints) {
   grid.onclick = (e) => {
     const b = e.target.closest('[data-print]');
     if (!b) return;
-    const p = list[Number(b.dataset.print)];
-    openImageModal(safeImageUrl(p.imagem), p.cliente ? `Mensagem de ${p.cliente}` : 'Mensagem de cliente', 'Print de mensagem enviada por cliente');
+    const items = list.map((p) => ({
+      src: safeImageUrl(p.imagem),
+      alt: 'Print de mensagem enviada por cliente',
+      caption: [p.cliente, p.legenda].filter(Boolean).join(' · '),
+    }));
+    openGallery(items, Number(b.dataset.print), 'Mensagens de clientes');
   };
   block.classList.remove('hidden');
   return true;
