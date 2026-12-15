@@ -1,0 +1,203 @@
+/* ==========================================================================
+   ANTERO CONSULTORIA — ESTILOS CUSTOMIZADOS E MICRO-INTERAÇÕES
+   ========================================================================== */
+
+:root {
+  --antero-teal: #0d8ca3;
+  --antero-teal-dark: #096e81;
+  --antero-dark: #0a0f14;
+  --antero-surface: #f8fafc;
+}
+
+.hero-glow-top {
+  position: absolute;
+  top: -7rem;
+  right: -6rem;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  background: rgba(13, 140, 163, 0.2);
+  filter: blur(64px);
+}
+
+.hero-glow-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 380px;
+  height: 380px;
+  border-radius: 9999px;
+  background: rgba(13, 140, 163, 0.1);
+  filter: blur(64px);
+}
+
+.glass-card {
+  background: rgba(10, 15, 20, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #cbd5e1;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-input:focus {
+  border-color: var(--antero-teal);
+  box-shadow: 0 0 0 3px rgba(13, 140, 163, 0.18);
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.faq-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease-out;
+}
+
+.faq-item[data-open="true"] .faq-content {
+  grid-template-rows: 1fr;
+}
+
+.faq-item[data-open="true"] .faq-icon {
+  transform: rotate(180deg);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-enter {
+  animation: slideUp 0.25s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   CARROSSEL DE DEPOIMENTOS E FAIXA DE LOGOMARCAS
+   Os direitos são da Antero Consultoria e Registro de Marcas.
+   ========================================================================== */
+
+.testimonials-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0.25rem 0.125rem 0.5rem;
+  outline: none;
+}
+.testimonials-track::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .testimonials-track { grid-auto-columns: calc((100% - 1.25rem) / 2); } }
+@media (min-width: 1024px) { .testimonials-track { grid-auto-columns: calc((100% - 2.5rem) / 3); } }
+
+.testimonial-card {
+  scroll-snap-align: start;
+  background: #fff;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 1rem;
+  padding: 1.75rem;
+  box-shadow: 0 12px 36px -12px rgba(10, 15, 20, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 260px;
+}
+
+.testimonial-logo {
+  height: 44px;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.carousel-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #0a0f14;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.carousel-btn:hover { background: #e6f5f8; border-color: var(--antero-teal); }
+
+.carousel-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.carousel-dot[aria-current="true"] { width: 1.5rem; background: var(--antero-teal); }
+
+.logos-marquee {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.logos-track {
+  display: flex;
+  width: max-content;
+  gap: 3.5rem;
+  align-items: center;
+  animation: logos-scroll var(--logos-duration, 30s) linear infinite;
+}
+.logos-marquee:hover .logos-track { animation-play-state: paused; }
+.logos-track img {
+  height: 56px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  filter: grayscale(100%);
+  opacity: 0.75;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+.logos-track img:hover { filter: none; opacity: 1; }
+.logos-track.is-static { animation: none; justify-content: center; width: 100%; flex-wrap: wrap; }
+
+@keyframes logos-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logos-track { animation: none; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .testimonials-track { scroll-behavior: auto; }
+}

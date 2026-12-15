@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Termos de Uso | Antero Consultoria</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/img/favicon-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Plus Jakarta Sans', 'sans-serif'] },
+      colors: { antero: { teal: '#0D8CA3', tealDark: '#096E81', tealSoft: '#E6F5F8', dark: '#0A0F14', muted: '#64748B' } }
+    } } };
+  </script>
+  <style>
+    .legal h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.15rem; margin-top: 2rem; margin-bottom: .5rem; }
+    .legal p, .legal li { color: #334155; line-height: 1.7; font-size: .95rem; }
+    .legal p { margin-bottom: .75rem; }
+    .legal ul { list-style: disc; padding-left: 1.25rem; margin-bottom: .75rem; }
+    .legal mark { background: #FEF3C7; padding: 0 .25rem; border-radius: .25rem; }
+  </style>
+</head>
+<body class="bg-white text-antero-dark font-sans antialiased">
+  <header class="border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <a href="index.html"><img src="assets/img/logo-antero-marca.png" alt="Antero Consultoria" class="h-9 w-auto" /></a>
+      <a href="index.html" class="text-sm font-semibold text-antero-teal hover:underline">Voltar ao site</a>
+    </div>
+  </header>
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+    <div class="mb-8 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <strong>RASCUNHO para revisão do Dr. Tiago.</strong> Texto inicial preparado para ajuste; os trechos destacados precisam ser preenchidos ou confirmados antes de valer.
+    </div>
+    <h1 class="font-display font-extrabold text-3xl">Termos de Uso</h1>
+    <p class="text-sm text-antero-muted mt-2">Última atualização: <mark>[data da versão final]</mark></p>
+    <article class="legal mt-6">
+
+      <h2>1. Sobre este site</h2>
+      <p>Este site é mantido pela Antero Consultoria de Aceleração e Internacionalização de Marcas, CNPJ <mark>[CNPJ]</mark>. Ao usá-lo, você concorda com estes termos.</p>
+
+      <h2>2. Conteúdo informativo</h2>
+      <p>Os textos do site têm caráter informativo e não substituem uma análise do seu caso concreto. Uma orientação específica só existe após a consultoria e, quando for o caso, a contratação formal do serviço.</p>
+
+      <h2>3. A 1ª consultoria</h2>
+      <p>A primeira conversa é gratuita e sem compromisso de contratação. A solicitação feita pelo site é um pedido de horário, que só fica confirmado depois do nosso retorno por WhatsApp ou e-mail.</p>
+      <p>Honorários de serviços contratados depois da consultoria e taxas oficiais (como as do INPI) são informados em proposta própria, antes de qualquer contratação. <mark>[confirmar]</mark></p>
+
+      <h2>4. Resultados</h2>
+      <p>A concessão de registro de marca é decisão do Instituto Nacional da Propriedade Industrial (INPI), e procedimentos em outros países dependem dos órgãos locais. Por isso, não garantimos resultado, mas sim a condução técnica e diligente de cada etapa. <mark>[ajustar à redação usada nos contratos]</mark></p>
+
+      <h2>5. Propriedade intelectual</h2>
+      <p>A marca, a logomarca, os textos e o layout deste site pertencem à Antero Consultoria e não podem ser copiados ou usados sem autorização. Os direitos são da Antero Consultoria e Registro de Marcas. Logomarcas de clientes exibidas no site pertencem aos seus titulares e aparecem com autorização deles.</p>
+
+      <h2>6. Uso adequado</h2>
+      <p>Não é permitido usar o formulário para enviar conteúdo falso, ofensivo, automatizado ou que viole direitos de terceiros.</p>
+
+      <h2>7. Privacidade</h2>
+      <p>O tratamento dos dados enviados pelo site está descrito na <a href="privacidade.html" class="text-antero-teal underline">Política de Privacidade</a>.</p>
+
+      <h2>8. Foro</h2>
+      <p>Fica eleito o foro da comarca de <mark>[Maracanaú/CE]</mark>, ressalvados os direitos do consumidor previstos em lei.</p>
+
+    </article>
+  </main>
+  <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 px-4">
+    <p>© <span id="y"></span> Antero Consultoria de Aceleração e Internacionalização de Marcas.</p>
+    <p class="mt-1">Os direitos são da Antero Consultoria e Registro de Marcas.</p>
+    <p class="mt-2"><a href="privacidade.html" class="hover:underline">Política de Privacidade</a> · <a href="termos.html" class="hover:underline">Termos de Uso</a></p>
+  </footer>
+  <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>
