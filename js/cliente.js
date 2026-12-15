@@ -169,6 +169,7 @@
     $('client-name').textContent = d.cliente.nome;
     $('client-company').textContent = d.cliente.empresa || '';
     renderProcesses();
+    renderMaterials();
     renderReceipts();
     renderMessages();
     renderMeetingTimes();
@@ -383,6 +384,60 @@
   }
   $('proc-list').addEventListener('click', onProcessClick);
   $('granted-list').addEventListener('click', onProcessClick);
+
+  // ------------------------------------------------------------ MEUS MATERIAIS
+
+  function materialButton(attrs, icon, title, sub) {
+    return `<button type="button" ${attrs} class="flex items-center gap-3 text-left rounded-xl border border-slate-200 bg-white hover:border-antero-teal px-3 py-2.5">
+        <i data-lucide="${icon}" class="w-5 h-5 text-antero-teal shrink-0"></i>
+        <span class="min-w-0"><span class="block text-sm font-semibold truncate">${esc(title)}</span>${sub ? `<span class="block text-[11px] text-antero-muted">${esc(sub)}</span>` : ''}</span>
+        <i data-lucide="download" class="w-4 h-4 text-slate-400 ml-auto shrink-0"></i>
+      </button>`;
+  }
+
+  function renderMaterials() {
+    const d = state.data;
+    const groups = new Map();
+    const add = (marca, html) => {
+      const key = marca || 'Outros materiais';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(html);
+    };
+    const marcaOf = Object.fromEntries(d.processos.map((p) => [p.id, p.marca]));
+    d.processos.filter((p) => p.temCertificado).forEach((p) =>
+      add(p.marca, materialButton(`data-cert="${esc(p.id)}"`, 'file-badge', 'Certificado de registro', p.numeroProcesso ? `Processo nº ${p.numeroProcesso}` : ''))
+    );
+    (d.materiais || []).forEach((m) =>
+      add(m.marca, materialButton(`data-mat-t="${esc(m.testimonialId)}" data-mat-i="${esc(m.imageId)}"`, 'image', m.titulo, 'Arquivo original'))
+    );
+    (d.documentos || []).forEach((doc) =>
+      add(marcaOf[doc.processoId], materialButton(`data-doc="${esc(doc.id)}"`, 'file-down', doc.titulo, brDateTime(doc.criadoEm)))
+    );
+    let total = 0;
+    groups.forEach((v) => (total += v.length));
+    $('count-materiais').textContent = total;
+    $('mat-empty').classList.toggle('hidden', total > 0);
+    $('mat-list').innerHTML = [...groups.entries()]
+      .map(
+        ([marca, items]) => `<section class="bg-white rounded-2xl border border-slate-200 p-5">
+          <h2 class="font-display font-bold text-lg mb-3">${esc(marca)}</h2>
+          <div class="grid sm:grid-cols-2 gap-2">${items.join('')}</div>
+        </section>`
+      )
+      .join('');
+  }
+
+  $('mat-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-mat-t]');
+    if (!btn) return onProcessClick(e);
+    await withButton(btn, async () => {
+      try {
+        downloadPayload(await call('client_download_material', { testimonialId: btn.dataset.matT, imageId: btn.dataset.matI }, UPLOAD_TIMEOUT));
+      } catch (err) {
+        if (err.code !== 'SESSION_EXPIRED') toast(err.message, 'error');
+      }
+    });
+  });
 
   // ------------------------------------------------------------ COMPROVANTES
 

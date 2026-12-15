@@ -5,7 +5,7 @@
 (() => {
   const TOKEN_KEY = 'antero_admin_token';
   const cfg = window.ANTERO_CONFIG || {};
-  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, certData: null, certRemoved: false, editing: null };
+  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, certRemoved: false, editing: null, portalClientes: [] };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -103,6 +103,7 @@
       const res = await call('admin_data');
       state.bookings = res.bookings || [];
       state.testimonials = res.testimonials || [];
+      state.portalClientes = res.portalClientes || [];
       renderBookings();
       renderTestimonials();
     } catch (err) {
@@ -264,7 +265,8 @@
           <p class="text-[11px] mt-2 flex flex-wrap gap-2">
             <span class="px-2 py-0.5 rounded-full ${t.visivel ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${t.visivel ? 'No site' : 'Oculto'}</span>
             ${t.registroConcedido ? '<span class="px-2 py-0.5 rounded-full bg-antero-tealSoft text-antero-tealDark">Registro concedido</span>' : ''}
-            ${t.registroConcedido && t.certificado ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Com certificado</span>' : ''}
+            ${t.registroConcedido && (t.imagens || []).length ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${t.imagens.length} imagem(ns)</span>` : ''}
+            ${t.portalClienteId ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Ligado à Área do Cliente</span>' : ''}
             ${t.autorizacaoArquivada ? '' : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Autorização não marcada</span>'}
           </p>
         </div>
@@ -298,17 +300,50 @@
     }
   }
 
-  function setCertStatus(url, label) {
+  function setCertLegacy(url) {
     const open = $('tm-cert-open');
-    $('tm-cert-status').textContent = label || (url ? 'Certificado enviado.' : 'Nenhum certificado enviado.');
-    if (url && /^https:\/\//.test(url)) {
-      open.href = url;
-      open.classList.remove('hidden');
-    } else {
-      open.removeAttribute('href');
-      open.classList.add('hidden');
-    }
-    $('tm-cert-remove').classList.toggle('hidden', !url && !label);
+    const show = !!url && !state.certRemoved;
+    $('tm-cert-legacy').classList.toggle('hidden', !show);
+    if (show && /^https:\/\//.test(url)) open.href = url;
+  }
+
+  function renderImages() {
+    const t = state.editing;
+    $('tm-img-new-hint').classList.toggle('hidden', !!t);
+    $('tm-img-box').classList.toggle('hidden', !t);
+    if (!t) return;
+    const list = t.imagens || [];
+    $('tm-img-list').innerHTML = list.length
+      ? list
+          .map(
+            (im, i) => `<figure class="rounded-xl border border-slate-200 bg-white p-2 flex flex-col gap-1.5">
+          <img src="${esc(im.url)}" alt="" class="w-full h-28 object-cover rounded-lg bg-slate-50" referrerpolicy="no-referrer" />
+          <input data-img-legenda="${esc(im.id)}" class="form-input !py-1 text-xs" maxlength="150" placeholder="Legenda" value="${esc(im.legenda)}" />
+          <span class="flex justify-between gap-1">
+            <span class="flex gap-1">
+              <button type="button" data-img-move="up" data-img="${esc(im.id)}" class="chip-btn border border-slate-200 ${i === 0 ? 'invisible' : ''}" title="Para a esquerda"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-img-move="down" data-img="${esc(im.id)}" class="chip-btn border border-slate-200 ${i === list.length - 1 ? 'invisible' : ''}" title="Para a direita"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+            </span>
+            <span class="flex gap-1">
+              <button type="button" data-img-dl="${esc(im.id)}" class="chip-btn border border-slate-200" title="Baixar o original"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-img-del="${esc(im.id)}" class="chip-btn text-rose-600 border border-rose-200" title="Apagar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </span>
+          </span>
+        </figure>`
+          )
+          .join('')
+      : '<p class="col-span-full text-xs text-antero-muted">Nenhuma imagem ainda.</p>';
+    icons();
+  }
+
+  function fillPortalSelect(selected) {
+    const sel = $('tm-portal-cliente');
+    sel.innerHTML =
+      '<option value="">Nenhum (só mostrar no site)</option>' +
+      state.portalClientes
+        .map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}${c.empresa ? ` · ${esc(c.empresa)}` : ''}</option>`)
+        .join('');
+    sel.value = selected || '';
   }
 
   function toggleRegistroFields() {
@@ -320,7 +355,6 @@
     state.editing = item || null;
     state.logoData = null;
     state.logoRemoved = false;
-    state.certData = null;
     state.certRemoved = false;
     $('tm-form-title').textContent = item ? 'Editar cliente' : 'Novo cliente';
     $('tm-id').value = item ? item.id : '';
@@ -336,8 +370,11 @@
     $('tm-registro').checked = item ? !!item.registroConcedido : false;
     $('tm-processo').value = item ? item.numeroProcesso || '' : '';
     $('tm-concessao').value = item ? item.dataConcessao || '' : '';
-    $('tm-cert-file').value = '';
-    setCertStatus(item ? safeUrl(item.certificado) : '');
+    setCertLegacy(item ? safeUrl(item.certificado) : '');
+    fillPortalSelect(item ? item.portalClienteId : '');
+    $('tm-img-legenda').value = '';
+    $('tm-img-progress').textContent = '';
+    renderImages();
     $('tm-site').value = item ? item.site || '' : '';
     $('tm-instagram').value = item && item.instagram ? '@' + item.instagram : '';
     $('tm-whatsapp').value = item ? item.whatsappCliente || '' : '';
@@ -397,57 +434,203 @@
     }
   });
 
-  // Certificado: imagem é reduzida (máx. 1800 px); PDF vai como está (máx. 6 MB).
-  function readCertificate(file) {
+  // ---------------------------------------------------------- IMAGENS DA VITRINE
+  // Para cada arquivo: uma prévia reduzida com marca d'água (vai para o site) e o original (fica privado).
+  const LONG = 120000;
+  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  function readAsDataUrl(file) {
     return new Promise((resolve, reject) => {
-      if (file.type === 'application/pdf') {
-        if (file.size > 6 * 1024 * 1024) return reject(new Error('PDF acima de 6 MB. Use um arquivo menor.'));
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Não foi possível ler o PDF.'));
-        reader.onload = () => resolve(reader.result);
-        return reader.readAsDataURL(file);
-      }
-      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('Envie o certificado em PDF, JPG ou PNG.'));
-      if (file.size > 15 * 1024 * 1024) return reject(new Error('Imagem muito grande (máx. 15 MB).'));
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Imagem inválida.'));
-        img.onload = () => {
-          const scale = Math.min(1, 1800 / Math.max(img.naturalWidth || 1800, img.naturalHeight || 1800));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round((img.naturalWidth || 1800) * scale);
-          canvas.height = Math.round((img.naturalHeight || 1800) * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.88));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      const r = new FileReader();
+      r.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
+      r.onload = () => resolve(r.result);
+      r.readAsDataURL(file);
     });
   }
 
-  $('tm-cert-file').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Imagem inválida.'));
+      img.onload = () => resolve(img);
+      img.src = src;
+    });
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = PDFJS;
+      sc.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        resolve(window.pdfjsLib);
+      };
+      sc.onerror = () => reject(new Error('Não consegui abrir o leitor de PDF. Envie a carta como imagem (JPG ou PNG).'));
+      document.head.appendChild(sc);
+    });
+  }
+
+  async function pdfFirstPage(dataUrl) {
+    const pdfjs = await loadPdfJs();
+    const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+    const pdf = await pdfjs.getDocument({ data: bytes }).promise;
+    const page = await pdf.getPage(1);
+    const vp1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: 1400 / Math.max(vp1.width, vp1.height) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    return canvas;
+  }
+
+  function watermark(source) {
+    const w0 = source.naturalWidth || source.width || 1000;
+    const h0 = source.naturalHeight || source.height || 1000;
+    const scale = Math.min(1, 1000 / Math.max(w0, h0));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w0 * scale));
+    canvas.height = Math.max(1, Math.round(h0 * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const size = Math.max(14, Math.round(Math.max(canvas.width, canvas.height) / 26));
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(-Math.PI / 6);
+    ctx.font = `700 ${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(10, 15, 20, 0.16)';
+    const diag = Math.hypot(canvas.width, canvas.height);
+    for (let y = -diag / 2; y < diag / 2; y += size * 4) {
+      for (let x = -diag / 2; x < diag / 2; x += size * 14) {
+        ctx.fillText('ANTERO CONSULTORIA • SOMENTE VISUALIZAÇÃO', x + ((y / (size * 4)) % 2 ? size * 7 : 0), y);
+      }
+    }
+    ctx.restore();
+    const band = Math.round(size * 1.6);
+    ctx.fillStyle = 'rgba(10, 15, 20, 0.72)';
+    ctx.fillRect(0, canvas.height - band, canvas.width, band);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `600 ${Math.round(size * 0.62)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Cópia de visualização · Antero Consultoria e Registro de Marcas', canvas.width / 2, canvas.height - band / 2 + size * 0.22);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  }
+
+  async function prepareVitrineFile(file) {
+    const isPdf = file.type === 'application/pdf';
+    if (!isPdf && !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error(`${file.name}: use PDF, JPG, PNG ou WEBP.`);
+    if (file.size > 15 * 1024 * 1024) throw new Error(`${file.name}: arquivo acima de 15 MB.`);
+    let original = await readAsDataUrl(file);
+    let source;
+    if (isPdf) {
+      if (file.size > 6 * 1024 * 1024) throw new Error(`${file.name}: PDF acima de 6 MB.`);
+      source = await pdfFirstPage(original);
+    } else {
+      source = await loadImage(original);
+      if (file.size > 5 * 1024 * 1024) {
+        // Original grande demais para o Drive via site: guarda em até 2400 px, boa qualidade.
+        const sc = Math.min(1, 2400 / Math.max(source.naturalWidth || 2400, source.naturalHeight || 2400));
+        const c = document.createElement('canvas');
+        c.width = Math.round((source.naturalWidth || 2400) * sc);
+        c.height = Math.round((source.naturalHeight || 2400) * sc);
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(source, 0, 0, c.width, c.height);
+        original = c.toDataURL('image/jpeg', 0.92);
+      }
+    }
+    return { preview: watermark(source), original, nomeArquivo: file.name };
+  }
+
+  $('tm-img-files').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    const t = state.editing;
+    if (!t || !files.length) return;
+    const legenda = $('tm-img-legenda').value.trim();
+    const prog = $('tm-img-progress');
+    let done = 0;
+    for (const file of files) {
+      prog.textContent = `Enviando ${done + 1} de ${files.length}: ${file.name}...`;
+      try {
+        const prepared = await prepareVitrineFile(file);
+        const res = await call('testimonial_image_add', Object.assign({ testimonialId: t.id, legenda }, prepared), LONG);
+        t.imagens = res.item.imagens;
+        done += 1;
+        renderImages();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    }
+    prog.textContent = done ? `${done} imagem(ns) enviada(s). O site atualiza em até 5 minutos.` : '';
+    $('tm-img-legenda').value = '';
+    renderTestimonials();
+  });
+
+  function downloadPayload(res) {
+    const bytes = Uint8Array.from(atob(res.base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.nome;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  $('tm-img-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    const t = state.editing;
+    if (!btn || !t) return;
     try {
-      state.certData = await readCertificate(file);
-      state.certRemoved = false;
-      setCertStatus('', `Pronto para enviar: ${file.name}`);
+      if (btn.dataset.imgDel) {
+        if (!confirm('Apagar esta imagem do site e o original guardado?')) return;
+        const res = await call('testimonial_image_delete', { testimonialId: t.id, imageId: btn.dataset.imgDel });
+        t.imagens = res.item.imagens;
+      } else if (btn.dataset.imgMove) {
+        const res = await call('testimonial_image_update', { testimonialId: t.id, imageId: btn.dataset.img, direction: btn.dataset.imgMove });
+        t.imagens = res.item.imagens;
+      } else if (btn.dataset.imgDl) {
+        btn.disabled = true;
+        downloadPayload(await call('testimonial_image_file', { testimonialId: t.id, imageId: btn.dataset.imgDl }, LONG));
+        btn.disabled = false;
+        return;
+      }
+      renderImages();
+      renderTestimonials();
     } catch (err) {
-      showError('tm-error', err.message);
+      btn.disabled = false;
+      toast(err.message, 'error');
+    }
+  });
+
+  $('tm-img-list').addEventListener('change', async (e) => {
+    const id = e.target.dataset.imgLegenda;
+    const t = state.editing;
+    if (!id || !t) return;
+    try {
+      const res = await call('testimonial_image_update', { testimonialId: t.id, imageId: id, legenda: e.target.value.trim() });
+      t.imagens = res.item.imagens;
+      toast('Legenda salva.');
+    } catch (err) {
+      toast(err.message, 'error');
     }
   });
 
   $('tm-cert-remove').addEventListener('click', () => {
-    state.certData = null;
     state.certRemoved = true;
-    $('tm-cert-file').value = '';
-    setCertStatus('');
+    setCertLegacy('');
+    toast('O certificado antigo será removido quando você salvar.');
   });
 
   $('tm-logo-remove').addEventListener('click', () => {
@@ -476,8 +659,8 @@
       instagram: $('tm-instagram').value.trim(),
       whatsappCliente: $('tm-whatsapp').value.trim(),
     };
-    if (state.certData) item.certificado = state.certData;
-    else if (state.certRemoved) item.certificado = '';
+    item.portalClienteId = $('tm-portal-cliente').value;
+    if (state.certRemoved) item.certificado = '';
     else if (state.editing) item.certificado = state.editing.certificado || '';
     if (state.logoData) item.logo = state.logoData;
     else if (state.logoRemoved) item.logo = '';
@@ -498,8 +681,13 @@
       if (idx >= 0) state.testimonials[idx] = res.item;
       else state.testimonials.push(res.item);
       renderTestimonials();
-      closeForm();
-      toast('Cliente salvo. O site atualiza em até 5 minutos.');
+      if (!state.editing && item.registroConcedido) {
+        openForm(res.item);
+        toast('Cliente salvo. Agora você pode adicionar as imagens.');
+      } else {
+        closeForm();
+        toast('Cliente salvo. O site atualiza em até 5 minutos.');
+      }
     } catch (err) {
       showError('tm-error', err.message);
     } finally {
