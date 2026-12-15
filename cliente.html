@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Área do Cliente | Antero Consultoria</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0A0F14" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/img/favicon-180.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            antero: { teal: '#0D8CA3', tealDark: '#096E81', tealSoft: '#E6F5F8', dark: '#0A0F14', surface: '#F8FAFC', muted: '#64748B' },
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 text-antero-dark font-sans antialiased min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-3">
+        <img src="assets/img/logo-antero-marca.png" alt="Antero Consultoria" class="h-9 w-auto" />
+        <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider text-antero-muted">Área do Cliente</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i><span class="hidden sm:inline">Voltar ao site</span>
+        </a>
+        <button id="btn-logout" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 border border-slate-200 hover:bg-slate-50">
+          <i data-lucide="log-out" class="w-4 h-4"></i><span>Sair</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- LOGIN -->
+    <section id="view-login" class="max-w-sm mx-auto px-4 py-14">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-7">
+        <div class="w-12 h-12 rounded-xl bg-antero-tealSoft text-antero-teal flex items-center justify-center mb-4">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <h1 class="font-display font-extrabold text-2xl">Área do Cliente</h1>
+        <p class="text-sm text-antero-muted mt-1 mb-5">Acompanhe o registro da sua marca, envie comprovantes e baixe o seu certificado.</p>
+        <form id="login-form" class="space-y-4" novalidate>
+          <div>
+            <label for="login-email" class="admin-label">E-mail</label>
+            <input id="login-email" type="email" autocomplete="username" class="form-input" required />
+          </div>
+          <div>
+            <label for="login-password" class="admin-label">Senha</label>
+            <input id="login-password" type="password" autocomplete="current-password" class="form-input" required />
+          </div>
+          <p id="login-error" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert"></p>
+          <button id="login-btn" type="submit" class="admin-btn-primary w-full py-3"><i data-lucide="log-in" class="w-4 h-4"></i>Entrar</button>
+        </form>
+        <p class="text-xs text-antero-muted mt-5">
+          Ainda não tem acesso ou esqueceu a senha?
+          <a id="login-help" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold text-antero-teal hover:underline">Fale com a nossa equipe no WhatsApp</a>.
+        </p>
+        <p id="login-not-configured" class="hidden mt-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          A Área do Cliente ainda está sendo configurada. Enquanto isso, fale com a nossa equipe pelo WhatsApp.
+        </p>
+      </div>
+    </section>
+
+    <!-- PAINEL DO CLIENTE -->
+    <section id="view-panel" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <div class="mb-6">
+        <p class="text-sm text-antero-muted">Olá,</p>
+        <h1 id="client-name" class="font-display font-extrabold text-2xl sm:text-3xl"></h1>
+        <p id="client-company" class="text-sm text-antero-muted"></p>
+      </div>
+
+      <nav class="flex gap-2 overflow-x-auto pb-2 mb-6" role="tablist" aria-label="Seções da Área do Cliente">
+        <button type="button" class="tab-btn" data-tab="processos" role="tab"><i data-lucide="file-search" class="w-4 h-4"></i>Meus processos</button>
+        <button type="button" class="tab-btn" data-tab="comprovantes" role="tab"><i data-lucide="receipt" class="w-4 h-4"></i>Comprovantes</button>
+        <button type="button" class="tab-btn" data-tab="contato" role="tab"><i data-lucide="message-circle" class="w-4 h-4"></i>Falar com a equipe</button>
+        <button type="button" class="tab-btn" data-tab="reuniao" role="tab"><i data-lucide="calendar-plus" class="w-4 h-4"></i>Agendar reunião</button>
+        <button type="button" class="tab-btn" data-tab="conta" role="tab"><i data-lucide="key-round" class="w-4 h-4"></i>Minha senha</button>
+      </nav>
+
+      <!-- PROCESSOS -->
+      <div id="tab-processos" class="tab-panel">
+        <div id="proc-list" class="space-y-5"></div>
+        <p id="proc-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">
+          Ainda não há processos cadastrados na sua conta. Assim que a nossa equipe registrar o pedido, ele aparece aqui.
+        </p>
+      </div>
+
+      <!-- COMPROVANTES -->
+      <div id="tab-comprovantes" class="tab-panel hidden">
+        <form id="rc-form" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 mb-6 space-y-4" novalidate>
+          <h2 class="font-display font-bold text-lg">Enviar comprovante de pagamento</h2>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="rc-processo" class="admin-label">Processo (marca)</label>
+              <select id="rc-processo" class="form-input bg-white"></select>
+            </div>
+            <div>
+              <label for="rc-descricao" class="admin-label">O que foi pago</label>
+              <input id="rc-descricao" class="form-input" maxlength="200" placeholder="Ex: taxa de concessão, honorários 2ª parcela" />
+            </div>
+          </div>
+          <div>
+            <span class="admin-label">Arquivo (PDF, JPG ou PNG, até 6 MB)</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="admin-btn-secondary cursor-pointer">
+                <i data-lucide="paperclip" class="w-4 h-4"></i><span>Escolher arquivo</span>
+                <input id="rc-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" />
+              </label>
+              <span id="rc-file-name" class="text-sm text-antero-muted">Nenhum arquivo escolhido.</span>
+            </div>
+          </div>
+          <p id="rc-error" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert"></p>
+          <div class="flex justify-end">
+            <button id="rc-save" type="submit" class="admin-btn-primary"><i data-lucide="upload" class="w-4 h-4"></i><span>Enviar comprovante</span></button>
+          </div>
+        </form>
+        <h2 class="font-display font-bold text-lg mb-3">Comprovantes enviados</h2>
+        <div id="rc-list" class="space-y-2"></div>
+        <p id="rc-empty" class="hidden text-sm text-antero-muted py-8 text-center bg-white rounded-2xl border border-slate-200">Nenhum comprovante enviado ainda.</p>
+      </div>
+
+      <!-- CONTATO -->
+      <div id="tab-contato" class="tab-panel hidden">
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-1 space-y-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <h2 class="font-display font-bold text-lg">Atendimento rápido</h2>
+              <p class="text-sm text-antero-muted mt-1 mb-4">Para assuntos urgentes, fale direto com a nossa equipe.</p>
+              <a id="contact-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="admin-btn-primary w-full bg-emerald-600 hover:bg-emerald-700" style="background:#059669">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>Chamar no WhatsApp
+              </a>
+              <a id="contact-email" href="#" class="admin-btn-secondary w-full mt-2"><i data-lucide="mail" class="w-4 h-4"></i>Enviar e-mail</a>
+            </div>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 flex flex-col">
+            <h2 class="font-display font-bold text-lg">Mensagens</h2>
+            <p class="text-sm text-antero-muted mb-4">Escreva aqui e a nossa equipe responde nesta mesma página.</p>
+            <div id="msg-list" class="flex-1 space-y-3 max-h-[420px] overflow-y-auto pr-1 mb-4"></div>
+            <p id="msg-empty" class="hidden text-sm text-antero-muted text-center py-6">Nenhuma mensagem ainda.</p>
+            <form id="msg-form" class="space-y-3" novalidate>
+              <textarea id="msg-texto" rows="3" maxlength="1500" class="form-input" placeholder="Escreva a sua mensagem"></textarea>
+              <p id="msg-error" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert"></p>
+              <div class="flex justify-end">
+                <button id="msg-send" type="submit" class="admin-btn-primary"><i data-lucide="send" class="w-4 h-4"></i><span>Enviar mensagem</span></button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- REUNIÃO -->
+      <div id="tab-reuniao" class="tab-panel hidden">
+        <form id="mt-form" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 max-w-xl" novalidate>
+          <h2 class="font-display font-bold text-lg">Pedir uma reunião com a equipe</h2>
+          <p class="text-sm text-antero-muted">Escolha o melhor dia e horário. A nossa equipe confirma por WhatsApp ou e-mail.</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="mt-data" class="admin-label">Data</label>
+              <input id="mt-data" type="date" class="form-input" />
+            </div>
+            <div>
+              <label for="mt-horario" class="admin-label">Horário</label>
+              <select id="mt-horario" class="form-input bg-white"></select>
+            </div>
+          </div>
+          <div>
+            <label for="mt-assunto" class="admin-label">Assunto (opcional)</label>
+            <textarea id="mt-assunto" rows="3" maxlength="1500" class="form-input" placeholder="O que você gostaria de conversar?"></textarea>
+          </div>
+          <p id="mt-error" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert"></p>
+          <div class="flex justify-end">
+            <button id="mt-save" type="submit" class="admin-btn-primary"><i data-lucide="calendar-check" class="w-4 h-4"></i><span>Pedir reunião</span></button>
+          </div>
+        </form>
+      </div>
+
+      <!-- SENHA -->
+      <div id="tab-conta" class="tab-panel hidden">
+        <form id="pw-form" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 max-w-md" novalidate>
+          <h2 class="font-display font-bold text-lg">Trocar minha senha</h2>
+          <div>
+            <label for="pw-current" class="admin-label">Senha atual</label>
+            <input id="pw-current" type="password" autocomplete="current-password" class="form-input" />
+          </div>
+          <div>
+            <label for="pw-new" class="admin-label">Nova senha (mínimo 8 caracteres)</label>
+            <input id="pw-new" type="password" autocomplete="new-password" class="form-input" />
+          </div>
+          <div>
+            <label for="pw-confirm" class="admin-label">Repita a nova senha</label>
+            <input id="pw-confirm" type="password" autocomplete="new-password" class="form-input" />
+          </div>
+          <p id="pw-error" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert"></p>
+          <div class="flex justify-end">
+            <button id="pw-save" type="submit" class="admin-btn-primary"><i data-lucide="save" class="w-4 h-4"></i><span>Salvar nova senha</span></button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500 px-4">
+    <p>© <span id="footer-year"></span> Antero Consultoria de Aceleração e Internacionalização de Marcas.</p>
+    <p class="mt-1">Os direitos são da Antero Consultoria e Registro de Marcas.</p>
+    <p class="mt-2"><a href="privacidade.html" class="hover:underline">Política de Privacidade</a> · <a href="termos.html" class="hover:underline">Termos de Uso</a></p>
+  </footer>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cliente.js"></script>
+</body>
+</html>

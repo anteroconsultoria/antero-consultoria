@@ -211,7 +211,8 @@ function starsHtml(n) {
 }
 
 function renderTestimonials(list) {
-  const withText = list.filter((t) => t.texto);
+  // Clientes com registro concedido já aparecem com a experiência na seção "Clientes".
+  const withText = list.filter((t) => t.texto && !t.registroConcedido);
   if (!withText.length) return false;
   const track = document.getElementById('testimonials-track');
 
@@ -318,7 +319,7 @@ function renderLogos(list) {
 
   const track = document.getElementById('logos-track');
   const html = logos
-    .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}" loading="lazy" referrerpolicy="no-referrer" />`)
+    .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}"${t.registroConcedido ? ' class="logo-registrada" title="Registro concedido"' : ''} loading="lazy" referrerpolicy="no-referrer" />`)
     .join('');
 
   if (logos.length < 4) {
@@ -334,6 +335,142 @@ function renderLogos(list) {
   return true;
 }
 
+function formatDateBR(iso) {
+  const p = String(iso || '').split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '';
+}
+
+function clientLinks(t) {
+  const links = [];
+  const site = safeImageUrl(t.site);
+  if (site) links.push(`<a href="${escapeHtml(site)}" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link"><i data-lucide="globe" class="w-4 h-4"></i>Site</a>`);
+  if (/^[A-Za-z0-9._]{1,30}$/.test(String(t.instagram || ''))) {
+    links.push(`<a href="https://www.instagram.com/${escapeHtml(t.instagram)}/" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link"><i data-lucide="instagram" class="w-4 h-4"></i>Instagram</a>`);
+  }
+  if (/^\d{12,13}$/.test(String(t.whatsappCliente || ''))) {
+    links.push(`<a href="https://wa.me/${t.whatsappCliente}" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link is-whatsapp"><i data-lucide="message-circle" class="w-4 h-4"></i>WhatsApp</a>`);
+  }
+  return links.join('');
+}
+
+function certificateBlock(t) {
+  const url = safeImageUrl(t.certificado);
+  if (!url) return '';
+  const name = escapeHtml(t.empresa || t.nome || 'cliente');
+  if (t.certificadoTipo === 'imagem') {
+    return `<button type="button" class="cert-thumb" data-cert="${escapeHtml(url)}" data-cert-name="${name}" aria-label="Ampliar o certificado de registro de ${name}">
+        <img src="${escapeHtml(url)}" alt="Certificado de registro da marca ${name}" loading="lazy" referrerpolicy="no-referrer" />
+      </button>`;
+  }
+  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cliente-link w-full justify-center"><i data-lucide="file-badge" class="w-4 h-4 text-antero-teal"></i>Ver certificado de registro</a>`;
+}
+
+function renderRegisteredClients(list) {
+  const clients = list.filter((t) => t.registroConcedido);
+  if (!clients.length) return false;
+  const grid = document.getElementById('clientes-grid');
+  grid.innerHTML = clients
+    .map((t) => {
+      const logo = safeImageUrl(t.logo);
+      const name = escapeHtml(t.empresa || t.nome);
+      const meta = [
+        t.numeroProcesso ? `Processo INPI nº ${escapeHtml(t.numeroProcesso)}` : '',
+        t.dataConcessao ? `Concedido em ${formatDateBR(t.dataConcessao)}` : '',
+      ].filter(Boolean).join(' · ');
+      const links = clientLinks(t);
+      return `
+      <article class="cliente-card">
+        <div class="cliente-logo">
+          ${logo ? `<img src="${escapeHtml(logo)}" alt="Marca ${name}" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="font-display font-extrabold text-2xl text-antero-dark text-center">${name}</span>`}
+        </div>
+        <div class="p-6 flex flex-col flex-1 gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
+              <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido pelo INPI
+            </span>
+            <h3 class="font-display font-bold text-xl text-antero-dark mt-3">${name}</h3>
+            ${t.nome && t.empresa ? `<p class="text-sm text-antero-muted">${escapeHtml(t.nome)}${t.cargo ? `, ${escapeHtml(t.cargo)}` : ''}</p>` : ''}
+            ${meta ? `<p class="text-xs text-antero-muted mt-1">${meta}</p>` : ''}
+          </div>
+          ${t.texto ? `<p class="text-sm text-slate-700 leading-relaxed">"${escapeHtml(t.texto)}"</p>` : ''}
+          <div class="mt-auto flex flex-col gap-3">
+            ${certificateBlock(t)}
+            ${links ? `<div class="flex flex-wrap gap-2">${links}</div>` : ''}
+          </div>
+        </div>
+      </article>`;
+    })
+    .join('');
+  document.getElementById('clientes').classList.remove('hidden');
+  document.querySelectorAll('[data-clientes-link]').forEach((a) => a.classList.remove('hidden'));
+  setupCertificateModal();
+  return true;
+}
+
+let imageModalReady = false;
+
+function setupImageModal() {
+  if (imageModalReady) return;
+  imageModalReady = true;
+  const modal = document.getElementById('cert-modal');
+  const img = document.getElementById('cert-modal-img');
+  const close = () => {
+    modal.classList.add('hidden');
+    img.removeAttribute('src');
+    document.body.style.overflow = '';
+  };
+  modal.addEventListener('click', (e) => { if (e.target.closest('[data-close-cert]')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+}
+
+function openImageModal(src, title, alt) {
+  setupImageModal();
+  const img = document.getElementById('cert-modal-img');
+  document.getElementById('cert-modal-title').textContent = title;
+  img.src = src;
+  img.alt = alt;
+  document.getElementById('cert-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function setupCertificateModal() {
+  document.getElementById('clientes-grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cert]');
+    if (!btn) return;
+    openImageModal(btn.dataset.cert, 'Certificado de registro', `Certificado de registro da marca ${btn.dataset.certName}`);
+  });
+}
+
+function renderPrints(prints) {
+  const block = document.getElementById('prints-block');
+  const grid = document.getElementById('prints-grid');
+  if (!block || !grid) return false;
+  const list = (prints || []).filter((p) => safeImageUrl(p.imagem));
+  if (!list.length) {
+    block.classList.add('hidden');
+    return false;
+  }
+  grid.innerHTML = list
+    .map((p, i) => {
+      const who = p.cliente ? escapeHtml(p.cliente) : '';
+      return `<figure class="print-card">
+        <button type="button" class="print-thumb" data-print="${i}" aria-label="Ampliar mensagem${who ? ` de ${who}` : ''}">
+          <img src="${escapeHtml(safeImageUrl(p.imagem))}" alt="Mensagem enviada por cliente${who ? ` (${who})` : ''}" loading="lazy" referrerpolicy="no-referrer" />
+        </button>
+        ${who || p.legenda ? `<figcaption class="text-xs text-antero-muted mt-2 px-1">${who ? `<strong class="text-antero-dark">${who}</strong>` : ''}${who && p.legenda ? ' · ' : ''}${p.legenda ? escapeHtml(p.legenda) : ''}</figcaption>` : ''}
+      </figure>`;
+    })
+    .join('');
+  grid.onclick = (e) => {
+    const b = e.target.closest('[data-print]');
+    if (!b) return;
+    const p = list[Number(b.dataset.print)];
+    openImageModal(safeImageUrl(p.imagem), p.cliente ? `Mensagem de ${p.cliente}` : 'Mensagem de cliente', 'Print de mensagem enviada por cliente');
+  };
+  block.classList.remove('hidden');
+  return true;
+}
+
 async function loadClientsSection() {
   if (!anteroApi.isConfigured()) return;
   try {
@@ -341,9 +478,12 @@ async function loadClientsSection() {
     const list = Array.isArray(data.testimonials) ? data.testimonials : [];
     // A seção precisa aparecer antes de medir o carrossel.
     document.getElementById('resultados').classList.remove('hidden');
+    const hasClients = renderRegisteredClients(list);
     const hasTestimonials = renderTestimonials(list);
     const hasLogos = renderLogos(list);
-    if (hasTestimonials || hasLogos) {
+    const hasPrints = renderPrints(data.prints);
+    if (hasClients) refreshIcons();
+    if (hasTestimonials || hasLogos || hasPrints) {
       document.querySelectorAll('[data-resultados-link]').forEach((a) => a.classList.remove('hidden'));
       refreshIcons();
     } else {

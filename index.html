@@ -19,13 +19,13 @@
     content="Proteja sua marca no INPI e estruture sua expansão internacional com segurança. Agende sua 1ª consultoria gratuita."
   />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://anteroconsultoria.github.io/web/" />
-  <meta property="og:image" content="https://anteroconsultoria.github.io/web/assets/img/og-image.jpg" />
+  <meta property="og:url" content="https://anteroconsultoria.github.io/antero-consultoria/" />
+  <meta property="og:image" content="https://anteroconsultoria.github.io/antero-consultoria/assets/img/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="pt_BR" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="canonical" href="https://anteroconsultoria.github.io/web/" />
+  <link rel="canonical" href="https://anteroconsultoria.github.io/antero-consultoria/" />
   <meta name="theme-color" content="#0A0F14" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png" />
@@ -38,9 +38,9 @@
     "@type": "ProfessionalService",
     "name": "Antero Consultoria",
     "description": "Registro de marcas no INPI, internacionalização Brasil–Mercosul, preservação de provas digitais e mediação empresarial.",
-    "url": "https://anteroconsultoria.github.io/web/",
-    "logo": "https://anteroconsultoria.github.io/web/assets/img/logo-antero.png",
-    "image": "https://anteroconsultoria.github.io/web/assets/img/og-image.jpg",
+    "url": "https://anteroconsultoria.github.io/antero-consultoria/",
+    "logo": "https://anteroconsultoria.github.io/antero-consultoria/assets/img/logo-antero.png",
+    "image": "https://anteroconsultoria.github.io/antero-consultoria/assets/img/og-image.jpg",
     "telephone": "+55-85-9255-0496",
     "email": "contato@anteroconsultoria.com.br",
     "address": {
@@ -140,13 +140,20 @@
         <nav class="hidden lg:flex items-center gap-7" aria-label="Navegação Principal">
           <a href="#solucoes" class="text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Soluções</a>
           <a href="#metodo" class="text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Como Funciona</a>
-          <a href="#resultados" data-resultados-link class="hidden text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Resultados</a>
+          <a href="#clientes" data-clientes-link class="hidden text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Clientes</a>
+          <a href="#resultados" data-resultados-link class="hidden text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Depoimentos</a>
           <a href="#faq" class="text-sm font-medium text-slate-600 hover:text-antero-teal transition-colors">Dúvidas</a>
         </nav>
 
         <!-- Ações do Header -->
         <div class="hidden md:flex items-center gap-3">
-
+          <a
+            href="cliente.html"
+            class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-antero-teal px-3 py-2.5 rounded-lg border border-slate-200 hover:border-antero-teal transition-colors"
+          >
+            <i data-lucide="user-round" class="w-4 h-4"></i>
+            <span>Área do Cliente</span>
+          </a>
           <a
             href="#agendar"
             class="inline-flex items-center gap-2 bg-antero-teal hover:bg-antero-tealDark text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-all shadow-teal hover:-translate-y-0.5"
@@ -175,10 +182,18 @@
     <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-200 px-4 pt-4 pb-6 space-y-2 shadow-lg">
       <a href="#solucoes" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Soluções</a>
       <a href="#metodo" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Como Funciona</a>
-      <a href="#resultados" data-resultados-link class="hidden mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Resultados</a>
+      <a href="#clientes" data-clientes-link class="hidden mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Clientes</a>
+      <a href="#resultados" data-resultados-link class="hidden mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Depoimentos</a>
       <a href="#faq" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">Dúvidas</a>
 
       <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <a
+          href="cliente.html"
+          class="w-full inline-flex justify-center items-center gap-2 border border-slate-200 text-slate-700 font-semibold text-base px-5 py-3 rounded-lg"
+        >
+          <i data-lucide="user-round" class="w-4 h-4"></i>
+          <span>Área do Cliente</span>
+        </a>
         <a
           href="#agendar"
           class="mobile-link w-full inline-flex justify-center items-center gap-2 bg-antero-teal hover:bg-antero-tealDark text-white font-semibold text-base px-5 py-3 rounded-lg"
@@ -584,7 +599,35 @@
       </div>
     </section>
 
-    <!-- 7. DEPOIMENTOS E LOGOMARCAS DE CLIENTES (carregados da área administrativa) -->
+    <!-- 7. CLIENTES COM REGISTRO CONCEDIDO (cadastrados na área administrativa) -->
+    <section id="clientes" class="hidden py-20 lg:py-28 bg-white border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-12">
+          <span class="text-antero-teal font-bold text-xs uppercase tracking-[0.2em]">Clientes</span>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-antero-dark mt-2 tracking-tight">
+            Marcas que confiaram no nosso trabalho e conquistaram o registro
+          </h2>
+          <p class="text-antero-muted mt-4 leading-relaxed">
+            Conheça empresas que hoje têm a marca protegida, a experiência de cada uma com a Antero e o certificado de registro concedido.
+          </p>
+        </div>
+        <div id="clientes-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- Visualização do certificado -->
+    <div id="cert-modal" class="cert-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+      <div class="cert-modal-backdrop" data-close-cert></div>
+      <div class="cert-modal-box">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <h3 id="cert-modal-title" class="font-display font-bold text-lg text-antero-dark">Certificado de registro</h3>
+          <button type="button" class="carousel-btn" data-close-cert aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <img id="cert-modal-img" src="" alt="" class="w-full h-auto rounded-lg border border-slate-200" referrerpolicy="no-referrer" />
+      </div>
+    </div>
+
+    <!-- 8. DEPOIMENTOS E LOGOMARCAS DE CLIENTES (carregados da área administrativa) -->
     <section id="resultados" class="hidden py-20 lg:py-28 bg-antero-surface overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
@@ -618,6 +661,12 @@
             </div>
           </div>
         </div>
+
+        <!-- Galeria de prints de mensagens de clientes -->
+        <div id="prints-block" class="hidden mt-14">
+          <p class="text-center text-xs font-bold uppercase tracking-[0.2em] text-antero-muted mb-6">O que os clientes nos escrevem</p>
+          <div id="prints-grid" class="prints-grid"></div>
+        </div>
       </div>
 
       <!-- Faixa de logomarcas -->
@@ -629,7 +678,7 @@
       </div>
     </section>
 
-    <!-- 8. FAQ -->
+    <!-- 9. FAQ -->
     <section id="faq" class="py-20 lg:py-28 bg-white border-t border-slate-200/80">
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-14 reveal">
@@ -699,7 +748,7 @@
       </div>
     </section>
 
-    <!-- 9. CTA FINAL -->
+    <!-- 10. CTA FINAL -->
     <section class="py-16 bg-antero-teal text-white">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
         <div>
@@ -797,6 +846,7 @@
         <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <a href="privacidade.html" class="hover:text-slate-300 transition-colors">Política de Privacidade (LGPD)</a>
           <a href="termos.html" class="hover:text-slate-300 transition-colors">Termos de Uso</a>
+          <a href="cliente.html" class="hover:text-slate-300 transition-colors inline-flex items-center gap-1"><i data-lucide="user-round" class="w-3 h-3"></i>Área do Cliente</a>
           <a href="admin.html" rel="nofollow" class="hover:text-slate-300 transition-colors inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i>Área administrativa</a>
         </div>
       </div>
