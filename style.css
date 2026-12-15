@@ -309,6 +309,8 @@
 .admin-btn-secondary:hover { background:#f1f5f9; }
 .tab-btn { display:inline-flex; align-items:center; gap:.5rem; white-space:nowrap; padding:.6rem 1rem; border-radius:.75rem; font-weight:600; font-size:.875rem; color:#334155; background:#fff; border:1px solid #e2e8f0; }
 .tab-btn[aria-selected="true"] { background:#0A0F14; color:#fff; border-color:#0A0F14; }
+.tab-count { display:inline-flex; align-items:center; justify-content:center; min-width:1.35rem; height:1.35rem; padding:0 .35rem; border-radius:999px; font-size:.7rem; font-weight:800; background:#e0f7fa; color:#0e7490; }
+.tab-btn[aria-selected="true"] .tab-count { background:#22d3ee; color:#0A0F14; }
 .stat-card { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem 1.1rem; }
 .stat-label { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#64748b; }
 .stat-value { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:1.75rem; }

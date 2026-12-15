@@ -87,18 +87,29 @@
       </div>
 
       <nav class="flex gap-2 overflow-x-auto pb-2 mb-6" role="tablist" aria-label="Seções da Área do Cliente">
-        <button type="button" class="tab-btn" data-tab="processos" role="tab"><i data-lucide="file-search" class="w-4 h-4"></i>Meus processos</button>
+        <button type="button" class="tab-btn" data-tab="andamento" role="tab"><i data-lucide="file-search" class="w-4 h-4"></i>Marcas em andamento <span id="count-andamento" class="tab-count">0</span></button>
+        <button type="button" class="tab-btn" data-tab="concedidas" role="tab"><i data-lucide="badge-check" class="w-4 h-4"></i>Marcas concedidas <span id="count-concedidas" class="tab-count">0</span></button>
         <button type="button" class="tab-btn" data-tab="comprovantes" role="tab"><i data-lucide="receipt" class="w-4 h-4"></i>Comprovantes</button>
         <button type="button" class="tab-btn" data-tab="contato" role="tab"><i data-lucide="message-circle" class="w-4 h-4"></i>Falar com a equipe</button>
         <button type="button" class="tab-btn" data-tab="reuniao" role="tab"><i data-lucide="calendar-plus" class="w-4 h-4"></i>Agendar reunião</button>
         <button type="button" class="tab-btn" data-tab="conta" role="tab"><i data-lucide="key-round" class="w-4 h-4"></i>Minha senha</button>
       </nav>
 
-      <!-- PROCESSOS -->
-      <div id="tab-processos" class="tab-panel">
+      <!-- MARCAS EM ANDAMENTO -->
+      <div id="tab-andamento" class="tab-panel">
+        <p class="text-sm text-antero-muted mb-4">Aqui você acompanha cada marca que ainda está em análise no INPI: o que está acontecendo, o que precisamos de você, os prazos e os documentos.</p>
         <div id="proc-list" class="space-y-5"></div>
         <p id="proc-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">
-          Ainda não há processos cadastrados na sua conta. Assim que a nossa equipe registrar o pedido, ele aparece aqui.
+          Nenhuma marca em andamento no momento. Quando a nossa equipe registrar um novo pedido, ele aparece aqui.
+        </p>
+      </div>
+
+      <!-- MARCAS CONCEDIDAS -->
+      <div id="tab-concedidas" class="tab-panel hidden">
+        <p class="text-sm text-antero-muted mb-4">Suas marcas com registro concedido, com o certificado para baixar e o tempo que falta para a renovação de cada uma.</p>
+        <div id="granted-list" class="grid md:grid-cols-2 gap-5"></div>
+        <p id="granted-empty" class="hidden text-center text-sm text-antero-muted py-12 bg-white rounded-2xl border border-slate-200">
+          Você ainda não tem marcas concedidas conosco. Quando o INPI conceder o registro, a marca passa para esta aba.
         </p>
       </div>
 
