@@ -341,6 +341,47 @@ function fillLogoTrack(track, logos, minItems, minLoop) {
   track.style.setProperty('--logos-duration', `${Math.max(24, logos.length * reps * 4)}s`);
 }
 
+// Faixa do topo: as logos andam em fila, uma posição a cada 2 segundos, sem parar.
+// O movimento é feito em JavaScript para funcionar também quando o Windows ou o
+// celular estão com as animações desligadas. Pausa com o mouse em cima e quando a aba está escondida.
+const TOP_LOGOS_STEP_MS = 2000;
+const TOP_LOGOS_MOVE_MS = 700;
+let topLogosTimer = null;
+
+function startTopLogos(track, logos) {
+  const one = logos
+    .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}" referrerpolicy="no-referrer" draggable="false" />`)
+    .join('');
+  // Repete a lista até a fila passar da largura da tela, para nunca abrir buraco.
+  const reps = Math.max(2, Math.ceil(16 / logos.length));
+  track.innerHTML = Array.from({ length: reps }, (_, i) => (i ? one.replace(/<img /g, '<img aria-hidden="true" ') : one)).join('');
+
+  let paused = false;
+  let moving = false;
+  const marquee = track.parentElement;
+  marquee.addEventListener('mouseenter', () => { paused = true; });
+  marquee.addEventListener('mouseleave', () => { paused = false; });
+
+  function step() {
+    if (paused || moving || document.hidden || track.children.length < 2) return;
+    const first = track.children[0];
+    const dist = track.children[1].offsetLeft - first.offsetLeft;
+    if (!dist) return;
+    moving = true;
+    track.style.transition = `transform ${TOP_LOGOS_MOVE_MS}ms ease-in-out`;
+    track.style.transform = `translateX(-${dist}px)`;
+    setTimeout(() => {
+      track.style.transition = 'none';
+      track.appendChild(first);
+      track.style.transform = 'translateX(0)';
+      moving = false;
+    }, TOP_LOGOS_MOVE_MS + 30);
+  }
+
+  clearInterval(topLogosTimer);
+  topLogosTimer = setInterval(step, TOP_LOGOS_STEP_MS);
+}
+
 function renderLogos(list) {
   const seen = new Set();
   const logos = list.filter((t) => {
@@ -351,7 +392,7 @@ function renderLogos(list) {
   });
   if (!logos.length) return false;
   if (logos.length >= TOP_LOGOS_MIN) {
-    fillLogoTrack(document.getElementById('top-logos-track'), logos, 12, TOP_LOGOS_MIN);
+    startTopLogos(document.getElementById('top-logos-track'), logos);
     document.getElementById('top-logos').classList.remove('hidden');
     return false;
   }
@@ -373,7 +414,7 @@ function clientLinks(t) {
     links.push(`<a href="https://www.instagram.com/${escapeHtml(t.instagram)}/" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link"><i data-lucide="instagram" class="w-4 h-4"></i>Instagram</a>`);
   }
   if (/^\d{12,13}$/.test(String(t.whatsappCliente || ''))) {
-    links.push(`<a href="https://wa.me/${t.whatsappCliente}" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link is-whatsapp"><i data-lucide="message-circle" class="w-4 h-4"></i>WhatsApp</a>`);
+    links.push(`<a href="https://wa.me/${t.whatsappCliente}" target="_blank" rel="noopener noreferrer nofollow" class="cliente-link is-whatsapp"><svg class="w-4 h-4 wa-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>WhatsApp</a>`);
   }
   return links.join('');
 }

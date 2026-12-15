@@ -340,6 +340,9 @@
 .gallery-nav { position:absolute; top:50%; transform:translateY(-50%); z-index:2; background:#fff; }
 
 /* Faixa pequena de logos no topo */
-.top-logos-track { gap:2.5rem; }
-.top-logos-track img, .top-logos-track img.logo-registrada { height:44px; max-width:140px; border-radius:.4rem; }
-@media (max-width: 640px) { .top-logos-track img, .top-logos-track img.logo-registrada { height:36px; } }
+.top-logos-track { display:flex; width:max-content; align-items:center; gap:2.5rem; will-change:transform; }
+.top-logos-track img { height:76px; width:150px; object-fit:contain; border-radius:.6rem; flex-shrink:0; }
+@media (max-width: 640px) { .top-logos-track { gap:1.5rem; } .top-logos-track img { height:56px; width:110px; } }
+
+/* Ícone oficial do WhatsApp (SVG embutido) */
+.wa-icon { display:inline-block; flex-shrink:0; vertical-align:middle; }
