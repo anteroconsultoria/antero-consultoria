@@ -5,7 +5,7 @@
 (() => {
   const TOKEN_KEY = 'antero_admin_token';
   const cfg = window.ANTERO_CONFIG || {};
-  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, certRemoved: false, editing: null, portalClientes: [] };
+  const state = { bookings: [], testimonials: [], logoData: null, logoRemoved: false, certRemoved: false, editing: null, portalClientes: [], mode: 'casos' };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -91,9 +91,12 @@
 
   // ------------------------------------------------------------ ABAS
 
+  // As abas "Casos de sucesso" e "Depoimentos" usam o mesmo painel, cada uma com a sua lista e o seu formulário.
   function selectTab(name) {
+    const panel = name === 'casos' || name === 'depoimentos' ? 'testimonials' : name;
+    if (panel === 'testimonials') setMode(name);
     document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${name}`));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${panel}`));
     document.dispatchEvent(new CustomEvent('admin:tab', { detail: name }));
   }
   document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
@@ -245,10 +248,55 @@
     URL.revokeObjectURL(a.href);
   });
 
-  // ------------------------------------------------------------ DEPOIMENTOS
+  // ------------------------------------------------------------ CASOS DE SUCESSO E DEPOIMENTOS
+  // Um caso de sucesso é um cliente com registro concedido (registroConcedido = true).
+  // Os dois ficam na mesma aba da planilha, então nada do que já foi cadastrado precisa mudar.
+
+  const MODES = {
+    casos: {
+      title: 'Casos de sucesso',
+      desc: 'Clientes com registro concedido. Aparecem na seção "Casos de sucesso" do site, com a logo, a experiência do cliente, as imagens e os links.',
+      novo: 'Novo caso de sucesso',
+      editar: 'Editar caso de sucesso',
+      vazio: 'Nenhum caso de sucesso cadastrado. Toque em "Novo caso de sucesso" para incluir o primeiro.',
+      texto: 'Experiência do cliente (opcional)',
+      nome: 'Nome de quem falou pela empresa (opcional)',
+      empresa: 'Empresa / marca registrada',
+    },
+    depoimentos: {
+      title: 'Depoimentos',
+      desc: 'O que os clientes dizem sobre a Antero. O texto entra no carrossel "Depoimentos" do site. Só com logomarca e sem texto, aparece apenas na faixa de logos.',
+      novo: 'Novo depoimento',
+      editar: 'Editar depoimento',
+      vazio: 'Nenhum depoimento cadastrado. Toque em "Novo depoimento" para incluir o primeiro.',
+      texto: 'Depoimento (texto exatamente como o cliente autorizou)',
+      nome: 'Nome do cliente',
+      empresa: 'Empresa / marca (opcional)',
+    },
+  };
+
+  function isCaso(t) {
+    return t.registroConcedido === true;
+  }
+
+  function modeList() {
+    return state.testimonials.filter((t) => isCaso(t) === (state.mode === 'casos'));
+  }
+
+  function setMode(mode) {
+    if (!MODES[mode]) return;
+    if (state.mode !== mode) closeForm();
+    state.mode = mode;
+    renderTestimonials();
+  }
 
   function renderTestimonials() {
-    const list = state.testimonials;
+    const list = modeList();
+    const m = MODES[state.mode];
+    $('tm-title').textContent = m.title;
+    $('tm-desc').textContent = m.desc;
+    $('btn-new-label').textContent = m.novo;
+    $('tm-empty').textContent = MODES[state.mode].vazio;
     $('tm-empty').classList.toggle('hidden', list.length > 0);
     $('tm-list').innerHTML = list
       .map((t, i) => {
@@ -261,10 +309,10 @@
         <div class="flex-1 min-w-0">
           <p class="font-display font-bold">${esc(t.nome || t.empresa)} ${t.nome && t.empresa ? `<span class="text-sm font-semibold text-antero-teal">· ${esc(t.empresa)}</span>` : ''}</p>
           ${t.cargo ? `<p class="text-xs text-antero-muted">${esc(t.cargo)}</p>` : ''}
-          <p class="text-sm text-slate-600 mt-1 line-clamp-2">${t.texto ? `"${esc(t.texto)}"` : '<em>Só logomarca (aparece na faixa de logos)</em>'}</p>
+          <p class="text-sm text-slate-600 mt-1 line-clamp-2">${t.texto ? `"${esc(t.texto)}"` : `<em>${t.registroConcedido ? 'Sem texto da experiência' : 'Só logomarca (aparece na faixa de logos)'}</em>`}</p>
           <p class="text-[11px] mt-2 flex flex-wrap gap-2">
             <span class="px-2 py-0.5 rounded-full ${t.visivel ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${t.visivel ? 'No site' : 'Oculto'}</span>
-            ${t.registroConcedido ? '<span class="px-2 py-0.5 rounded-full bg-antero-tealSoft text-antero-tealDark">Registro concedido</span>' : ''}
+            ${t.registroConcedido && t.dataConcessao ? `<span class="px-2 py-0.5 rounded-full bg-antero-tealSoft text-antero-tealDark">Concedido em ${esc(brDate(t.dataConcessao))}</span>` : ''}
             ${t.registroConcedido && (t.imagens || []).length ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${t.imagens.length} imagem(ns)</span>` : ''}
             ${t.portalClienteId ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Ligado à Área do Cliente</span>' : ''}
             ${t.autorizacaoArquivada ? '' : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Autorização não marcada</span>'}
@@ -356,7 +404,15 @@
     state.logoData = null;
     state.logoRemoved = false;
     state.certRemoved = false;
-    $('tm-form-title').textContent = item ? 'Editar cliente' : 'Novo cliente';
+    const caso = item ? isCaso(item) : state.mode === 'casos';
+    const m = MODES[caso ? 'casos' : 'depoimentos'];
+    $('tm-form-title').textContent = item ? m.editar : m.novo;
+    $('tm-texto-label').textContent = m.texto;
+    $('tm-nome-label').textContent = m.nome;
+    $('tm-empresa-label').textContent = m.empresa;
+    $('tm-registro-fieldset').classList.toggle('hidden', !caso);
+    $('tm-links-fieldset').classList.toggle('hidden', !caso);
+    $('tm-estrelas-wrap').classList.toggle('hidden', caso);
     $('tm-id').value = item ? item.id : '';
     $('tm-nome').value = item ? item.nome : '';
     $('tm-cargo').value = item ? item.cargo : '';
@@ -367,7 +423,7 @@
     $('tm-visivel').checked = item ? !!item.visivel : true;
     $('tm-logo-file').value = '';
     setLogoPreview(item ? safeUrl(item.logo) : '');
-    $('tm-registro').checked = item ? !!item.registroConcedido : false;
+    $('tm-registro').checked = caso;
     $('tm-processo').value = item ? item.numeroProcesso || '' : '';
     $('tm-concessao').value = item ? item.dataConcessao || '' : '';
     setCertLegacy(item ? safeUrl(item.certificado) : '');
@@ -666,8 +722,14 @@
     else if (state.logoRemoved) item.logo = '';
     else if (state.editing) item.logo = state.editing.logo || '';
 
-    if (!item.nome && !item.empresa) return showError('tm-error', 'Informe o nome do cliente ou da empresa.');
-    if (!item.texto && !item.logo) return showError('tm-error', 'Inclua o texto do depoimento, a logomarca ou os dois.');
+    if (item.registroConcedido) {
+      if (!item.empresa && !item.nome) return showError('tm-error', 'Informe a empresa ou a marca registrada.');
+      if (!item.texto && !item.logo) return showError('tm-error', 'Inclua a logomarca, a experiência do cliente ou os dois.');
+    } else {
+      // Depoimento: estes campos ficam escondidos, então não mudam o que já estava salvo.
+      if (!item.nome && !item.empresa) return showError('tm-error', 'Informe o nome do cliente ou da empresa.');
+      if (!item.texto && !item.logo) return showError('tm-error', 'Inclua o texto do depoimento, a logomarca ou os dois.');
+    }
     if (item.visivel && !item.autorizacaoArquivada) {
       const ok = confirm('Você não marcou que tem a autorização do cliente por escrito. Publicar mesmo assim?');
       if (!ok) return;
@@ -683,10 +745,10 @@
       renderTestimonials();
       if (!state.editing && item.registroConcedido) {
         openForm(res.item);
-        toast('Cliente salvo. Agora você pode adicionar as imagens.');
+        toast('Caso de sucesso salvo. Agora você pode adicionar as imagens.');
       } else {
         closeForm();
-        toast('Cliente salvo. O site atualiza em até 5 minutos.');
+        toast(`${item.registroConcedido ? 'Caso de sucesso' : 'Depoimento'} salvo. O site atualiza em até 5 minutos.`);
       }
     } catch (err) {
       showError('tm-error', err.message);
@@ -710,11 +772,12 @@
         renderTestimonials();
         toast(t.visivel ? 'Agora aparece no site.' : 'Ocultado do site.');
       } else if (btn.dataset.remove) {
-        if (!confirm(`Apagar o depoimento de ${t.nome || t.empresa}?`)) return;
+        const tipo = isCaso(t) ? 'o caso de sucesso' : 'o depoimento';
+        if (!confirm(`Apagar ${tipo} de ${t.empresa || t.nome}?${isCaso(t) && (t.imagens || []).length ? ' As imagens dele também serão apagadas.' : ''}`)) return;
         await call('testimonial_delete', { id: t.id });
         state.testimonials = state.testimonials.filter((x) => x.id !== t.id);
         renderTestimonials();
-        toast('Depoimento apagado.');
+        toast(isCaso(t) ? 'Caso de sucesso apagado.' : 'Depoimento apagado.');
       } else if (btn.dataset.move) {
         await call('testimonial_move', { id: t.id, direction: btn.dataset.move });
         await loadData();
