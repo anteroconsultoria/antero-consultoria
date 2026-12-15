@@ -637,19 +637,11 @@
               Empresas que confiaram suas marcas à Antero
             </h2>
           </div>
-          <a
-            href="https://www.instagram.com/anteroconsultoria/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 text-sm font-semibold text-antero-dark hover:text-antero-teal transition-colors"
-          >
-            <i data-lucide="instagram" class="w-4 h-4 text-antero-teal"></i>
-            <span>@anteroconsultoria</span>
-          </a>
         </div>
 
-        <!-- Carrossel de depoimentos -->
+        <!-- Carrossel de casos de sucesso (logo + depoimento) -->
         <div id="testimonials-block" class="hidden">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-antero-teal mb-4">Casos de sucesso</p>
           <div class="relative">
             <div id="testimonials-track" class="testimonials-track" tabindex="0" aria-label="Depoimentos de clientes"></div>
             <div class="flex items-center justify-between mt-6 gap-4">
@@ -853,20 +845,30 @@
     </div>
   </footer>
 
-  <!-- BOTÃO FLUTUANTE DE WHATSAPP -->
+  <!-- BOTÕES FLUTUANTES: INSTAGRAM E WHATSAPP -->
+  <a
+    href="https://www.instagram.com/anteroconsultoria/"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Instagram da Antero Consultoria (@anteroconsultoria)"
+    title="@anteroconsultoria"
+    class="float-instagram fixed bottom-[5.25rem] right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full text-white shadow-2xl transition-all hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300"
+  >
+    <i data-lucide="instagram" class="w-6 h-6"></i>
+  </a>
   <a
     href="https://wa.me/558592550496?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20Antero%20Consultoria%20sobre%20a%201%C2%AA%20consultoria%20gratuita."
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Falar no WhatsApp da Antero Consultoria (85) 9255-0496"
-    class="fixed bottom-5 right-5 z-50 group flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3.5 rounded-full shadow-2xl transition-all hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
+    title="WhatsApp (85) 9255-0496"
+    class="fixed bottom-5 right-5 z-50 flex items-center justify-center w-14 h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-2xl transition-all hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
   >
-    <i data-lucide="message-circle" class="w-6 h-6 shrink-0"></i>
-    <span class="hidden sm:inline font-semibold text-sm pr-1">WhatsApp</span>
+    <i data-lucide="message-circle" class="w-7 h-7 shrink-0"></i>
   </a>
 
   <!-- Container de Notificações (Toast) -->
-  <div id="toast-container" class="fixed bottom-20 right-5 z-50 space-y-2"></div>
+  <div id="toast-container" class="fixed bottom-40 right-5 z-50 space-y-2"></div>
 
   <!-- JavaScript -->
   <script src="js/config.js"></script>

@@ -121,27 +121,56 @@
   outline: none;
 }
 .testimonials-track::-webkit-scrollbar { display: none; }
-@media (min-width: 768px) { .testimonials-track { grid-auto-columns: calc((100% - 1.25rem) / 2); } }
-@media (min-width: 1024px) { .testimonials-track { grid-auto-columns: calc((100% - 2.5rem) / 3); } }
-
+/* Um caso de sucesso por vez: logo grande à esquerda e depoimento à direita. */
 .testimonial-card {
   scroll-snap-align: start;
   background: #fff;
   border: 1px solid rgba(226, 232, 240, 0.8);
-  border-radius: 1rem;
-  padding: 1.75rem;
-  box-shadow: 0 12px 36px -12px rgba(10, 15, 20, 0.08);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  box-shadow: 0 18px 48px -18px rgba(10, 15, 20, 0.18);
+  display: grid;
+  gap: 1.5rem;
+  min-height: 300px;
+}
+@media (min-width: 768px) {
+  .testimonial-card { grid-template-columns: minmax(220px, 38%) 1fr; padding: 2rem; gap: 2.5rem; }
+}
+.case-logo {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 260px;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 1.25rem;
+  min-height: 220px;
+  padding: 1.25rem;
+}
+.case-logo img {
+  width: 100%;
+  max-width: 280px;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+.case-badge {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--antero-teal);
+  border-radius: 9999px;
+  padding: 0.3rem 0.65rem;
 }
 
-.testimonial-logo {
-  height: 44px;
-  max-width: 140px;
-  object-fit: contain;
-}
+/* Botão flutuante do Instagram (acima do WhatsApp) */
+.float-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
 
 .carousel-btn {
   width: 2.5rem;
@@ -181,15 +210,15 @@
 }
 .logos-marquee:hover .logos-track { animation-play-state: paused; }
 .logos-track img {
-  height: 56px;
+  height: 104px;
   width: auto;
-  max-width: 160px;
+  max-width: 220px;
   object-fit: contain;
-  filter: grayscale(100%);
-  opacity: 0.75;
-  transition: filter 0.3s ease, opacity 0.3s ease;
+  border-radius: 0.75rem;
+  transition: transform 0.3s ease;
 }
-.logos-track img:hover { filter: none; opacity: 1; }
+.logos-track img:hover { transform: scale(1.06); }
+@media (max-width: 640px) { .logos-track img { height: 80px; } }
 .logos-track.is-static { animation: none; justify-content: center; width: 100%; flex-wrap: wrap; }
 
 @keyframes logos-scroll {
@@ -204,8 +233,8 @@
 
 /* Marcas com registro concedido: maiores e coloridas na faixa de logos */
 .logos-track img.logo-registrada {
-  height: 88px;
-  max-width: 240px;
+  height: 128px;
+  max-width: 280px;
   filter: none;
   opacity: 1;
 }
@@ -222,7 +251,7 @@
 }
 .cliente-card:hover { box-shadow: 0 20px 40px -20px rgba(10, 15, 20, 0.25); transform: translateY(-2px); }
 .cliente-logo {
-  height: 170px;
+  height: 240px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -230,7 +259,7 @@
   background: linear-gradient(180deg, #F8FAFC, #E6F5F8);
   border-bottom: 1px solid #E2E8F0;
 }
-.cliente-logo img { max-height: 120px; max-width: 85%; width: auto; object-fit: contain; }
+.cliente-logo img { max-height: 190px; max-width: 90%; width: auto; object-fit: contain; }
 .cliente-link {
   display: inline-flex;
   align-items: center;

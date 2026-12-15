@@ -210,28 +210,40 @@ function starsHtml(n) {
   return html + '</div>';
 }
 
+// Tira aspas que o próprio texto já traga, para não aparecer ""duplicado"".
+function cleanQuote(text) {
+  return String(text || '').trim().replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim();
+}
+
 function renderTestimonials(list) {
-  // Clientes com registro concedido já aparecem com a experiência na seção "Clientes".
-  const withText = list.filter((t) => t.texto && !t.registroConcedido);
+  // Casos de sucesso: cada slide mostra a logo grande do cliente e o depoimento.
+  const withText = list.filter((t) => cleanQuote(t.texto));
   if (!withText.length) return false;
   const track = document.getElementById('testimonials-track');
 
   track.innerHTML = withText
     .map((t) => {
       const logo = safeImageUrl(t.logo);
+      const marca = escapeHtml(t.empresa || t.nome || 'Cliente');
       const who = [t.cargo, t.empresa].filter(Boolean).map(escapeHtml).join(' • ');
       return `
       <article class="testimonial-card">
-        <div>
-          <div class="flex items-start justify-between gap-4">
-            ${starsHtml(t.estrelas)}
-            ${logo ? `<img src="${escapeHtml(logo)}" alt="Logomarca ${escapeHtml(t.empresa || t.nome)}" class="testimonial-logo ml-auto mb-4" loading="lazy" referrerpolicy="no-referrer" />` : ''}
-          </div>
-          <p class="text-slate-700 text-sm sm:text-base leading-relaxed italic">"${escapeHtml(t.texto)}"</p>
+        <div class="case-logo">
+          ${logo
+            ? `<img src="${escapeHtml(logo)}" alt="Logomarca ${marca}" referrerpolicy="no-referrer" />`
+            : `<span class="font-display font-extrabold text-2xl text-antero-dark text-center px-4">${marca}</span>`}
+          ${t.registroConcedido ? '<span class="case-badge"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Registro concedido</span>' : ''}
         </div>
-        <div class="mt-6 pt-5 border-t border-slate-100">
-          ${t.nome ? `<p class="font-display font-bold text-sm text-antero-dark">${escapeHtml(t.nome)}</p>` : ''}
-          ${who ? `<p class="text-xs text-antero-muted">${who}</p>` : ''}
+        <div class="flex flex-col justify-between min-w-0">
+          <div>
+            ${starsHtml(t.estrelas)}
+            <i data-lucide="quote" class="w-8 h-8 text-antero-teal/30 mb-2"></i>
+            <p class="text-slate-700 text-base sm:text-lg leading-relaxed italic">${escapeHtml(cleanQuote(t.texto))}</p>
+          </div>
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            ${t.nome ? `<p class="font-display font-bold text-antero-dark">${escapeHtml(t.nome)}</p>` : ''}
+            ${who ? `<p class="text-sm text-antero-muted">${who}</p>` : ''}
+          </div>
         </div>
       </article>`;
     })
@@ -284,7 +296,7 @@ function setupCarousel(track, dotsEl) {
   const start = () => {
     stop();
     if (reduceMotion || pages() < 2) return;
-    timer = setInterval(() => goTo(currentPage() + 1), 7000);
+    timer = setInterval(() => goTo(currentPage() + 1), 6000);
   };
 
   prev.onclick = () => { goTo(currentPage() - 1); start(); };
@@ -322,14 +334,16 @@ function renderLogos(list) {
     .map((t) => `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.empresa || t.nome || 'Cliente')}"${t.registroConcedido ? ' class="logo-registrada" title="Registro concedido"' : ''} loading="lazy" referrerpolicy="no-referrer" />`)
     .join('');
 
-  if (logos.length < 4) {
-    // Poucas logos: ficam paradas e centralizadas.
+  if (logos.length < 2) {
+    // Uma logo só: fica parada e centralizada.
     track.innerHTML = html;
     track.classList.add('is-static');
   } else {
-    // A lista é repetida para a faixa girar sem emenda.
-    track.innerHTML = html + html.replace(/<img /g, '<img aria-hidden="true" ');
-    track.style.setProperty('--logos-duration', `${Math.max(20, logos.length * 5)}s`);
+    // A lista é repetida até encher a faixa e depois duplicada para girar sem emenda.
+    const reps = Math.max(1, Math.ceil(8 / logos.length));
+    const half = Array.from({ length: reps }, (_, i) => (i ? html.replace(/<img /g, '<img aria-hidden="true" ') : html)).join('');
+    track.innerHTML = half + half.replace(/<img (?!aria-hidden)/g, '<img aria-hidden="true" ');
+    track.style.setProperty('--logos-duration', `${Math.max(24, logos.length * reps * 4)}s`);
   }
   document.getElementById('logos-block').classList.remove('hidden');
   return true;
